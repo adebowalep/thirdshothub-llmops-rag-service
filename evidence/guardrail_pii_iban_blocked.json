@@ -1,0 +1,40 @@
+{
+  "answer": "For beginners, the **Paddletek Bantam TS-5** is a great option. It is designed for beginners and recreational players, offering an affordable yet high-quality entry point. Key features include:\n\n- Lightweight polymer core and fiberglass composite face for a forgiving sweet spot.\n- Easy maneuverability that helps reduce arm fatigue during longer sessions.\n- Weighs 7.3 oz and has a grip size of 4.0 inches.\n\nThe Paddletek Bantam TS-5 is priced at $114.99 USD, making it a good choice if you're starting out in pickleball.",
+  "sources": [
+    {
+      "doc_id": "prod_006",
+      "chunk_text": "Paddletek Bantam TS-5\n\nThe Paddletek Bantam TS-5 is the go-to paddle for beginners and recreational players seeking an affordable yet high-quality entry point. Its lightweight polymer core and fiberglass composite face offer a forgiving sweet spot and easy maneuverability, reducing arm fatigue during longer sessions.\n\nPrice: $114.99 USD\n\nSpecifications:\n  weight: 7.3 oz\n  grip_size: 4.0 in\n  face_material: Fiberglass composite\n  core: Smart Response Technology polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.0 in\n\nCare instructions: Clean with a damp cloth. The fiberglass face is durable for recreational use. Store indoors to protect the edge guard from cracking in cold weather.",
+      "similarity_score": 0.5167564076583199
+    },
+    {
+      "doc_id": "prod_031",
+      "chunk_text": "ThirdShot Labs Nimbus K14 Paddle\n\nThe Nimbus K14 is a hybrid-shape paddle with an aramid-weave face and a 14 mm honeycomb core, built for players who want a quiet, damped feel at the kitchen line. Fictional ThirdShot Labs demonstration product.\n\nPrice: $159.50 USD\n\nSpecifications:\n  weight: 7.9 oz\n  grip_size: 4.25 in\n  face_material: Aramid weave\n  core: 14 mm polypropylene honeycomb\n  shape: hybrid\n  length: 16.2 in\n  width: 7.7 in\n  edge_guard: low-profile TPU\n\nCare instructions: Wipe the aramid face with a soft damp cloth after play and keep the paddle in its cover away from heat.",
+      "similarity_score": 0.4315074869155515
+    },
+    {
+      "doc_id": "prod_002",
+      "chunk_text": "JOOLA Hyperion CFS 16\n\nThe JOOLA Hyperion CFS 16 is a premium carbon fiber paddle designed for competitive players who demand maximum spin and power. Its Carbon Friction Surface technology creates exceptional ball grip for aggressive topspin shots, while the reactive honeycomb polymer core ensures a solid, responsive feel at the net.\n\nPrice: $199.99 USD\n\nSpecifications:\n  weight: 8.2 oz\n  grip_size: 4.0 in\n  face_material: Carbon Friction Surface (CFS)\n  core: Reactive honeycomb polymer\n  shape: elongated\n  length: 16.5 in\n  width: 7.5 in\n\nCare instructions: Clean the carbon fiber face with a microfiber cloth and mild soap solution. Do not use abrasive cleaners. Store in the included neoprene cover to protect the face texture.",
+      "similarity_score": 0.418102427688951
+    },
+    {
+      "doc_id": "prod_027",
+      "chunk_text": "JOOLA Ben Johns Perseus 3S 16mm\n\nThe JOOLA Ben Johns Perseus 3S 16mm is the 16 mm control variant of Ben Johns' signature paddle in JOOLA's third-generation 3S lineup. The Charged Carbon face uses an electrostatic treatment to lock in spin without sacrificing dwell, and the Propulsion Core extends ball contact time for plush resets at the kitchen line. The 16 mm build trades a hint of raw power for a wider sweet spot and softer feel compared to the 14 mm sibling, which is why most all-court players gravitate to this thickness. UPA-A certified.\n\nPrice: $199.95 USD\n\nSpecifications:\n  weight: 8.0 oz\n  grip_size: 4.125 in\n  face_material: Charged Carbon\n  core: 16 mm Propulsion Core (honeycomb polymer)\n  shape: elongated\n  length: 16.5 in\n  width: 7.5 in\n  handle_length: 5.5 in\n  grip: JOOLA Black Feel-Tec Pure Grip\n\nCare instructions: Clean the Charged Carbon face with a microfiber cloth and a small amount of mild soap \u2014 strong solvents strip the electrostatic surface treatment that drives the paddle's spin response. Inspect the edge guard periodically; the thermoformed wall is impact-resistant but can chip on hard floors. Store in the included sleeve.",
+      "similarity_score": 0.40647916630602743
+    },
+    {
+      "doc_id": "prod_005",
+      "chunk_text": "HEAD Radical Tour\n\nThe HEAD Radical Tour brings tennis engineering expertise to the court. Featuring an Extreme Spin Texture (EST) face and an Optimized Tubular Construction (OTC) frame, this paddle delivers consistent power from edge to edge with a generous sweet spot suited to all-court players.\n\nPrice: $149.99 USD\n\nSpecifications:\n  weight: 8.1 oz\n  grip_size: 4.25 in\n  face_material: Extreme Spin Texture (EST) composite\n  core: Polypropylene honeycomb\n  shape: standard\n  length: 15.875 in\n  width: 7.875 in\n\nCare instructions: Wipe with a clean damp cloth. Inspect the edge guard periodically for cracks and replace if damaged to protect the core. Store away from moisture.",
+      "similarity_score": 0.4044318942787114
+    }
+  ],
+  "confidence": 0.4354554765695123,
+  "model": "gpt-4o",
+  "tokens": {
+    "prompt_tokens": 1394,
+    "completion_tokens": 122
+  },
+  "cost_usd": 0.004705,
+  "cached": false,
+  "trace_id": "4a3e861f27e86bf152c5b752d689612b",
+  "blocked_by": "pii_redacted: iban,person"
+}

@@ -1,0 +1,40 @@
+{
+  "answer": "The Gamma Supreme Overgrip lasts approximately 10-15 hours of play before it should be replaced. It's advisable to replace the overgrip when the tackiness fades or the grip becomes slippery.",
+  "sources": [
+    {
+      "doc_id": "prod_019",
+      "chunk_text": "Gamma Supreme Overgrip 3-Pack\n\nThe Gamma Supreme Overgrip provides a tacky, moisture-absorbing surface that keeps your paddle secure in sweaty conditions. This 3-pack of thin overgrips wraps easily over your existing grip without adding bulk, and each grip lasts approximately 10-15 hours of play.\n\nPrice: $8.99 USD\n\nSpecifications:\n  material: Tacky polyurethane\n  dimensions: 30 in x 1.1 in x 0.5 mm\n  features: ['Self-adhesive backing', 'Perforated for moisture absorption', 'Tapered end for clean finish']\n\nCare instructions: Overgrips are consumable \u2014 replace when tackiness fades or the grip becomes slippery. Store unused grips in the sealed packaging to preserve tackiness.",
+      "similarity_score": 0.5523579466837004
+    },
+    {
+      "doc_id": "prod_003",
+      "chunk_text": "Engage Pursuit MX\n\nThe Engage Pursuit MX features a proprietary ControlPro polymer core that delivers unmatched touch and feel for dinking and soft game strategies. The textured fiberglass face adds spin capability without sacrificing control, making it a favorite among players who prioritize finesse over raw power.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.5 oz\n  grip_size: 4.25 in\n  face_material: Textured fiberglass\n  core: ControlPro polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.125 in\n\nCare instructions: Wipe down with a damp cloth after each session. The textured face can collect debris \u2014 use a soft brush for deeper cleaning. Avoid exposing the paddle to temperatures above 120\u00b0F.",
+      "similarity_score": 0.33966992619291847
+    },
+    {
+      "doc_id": "prod_028",
+      "chunk_text": "Bread & Butter The Filth 16mm Elongated\n\nThe Bread & Butter Filth 16mm Elongated is a thermoformed unibody paddle from the brand's signature high-spin line. The T700 raw carbon fiber face holds aggressive peel-ply texture for tournament-grade topspin, and the 16 mm high-density polypropylene core provides plush dwell time on resets without losing the trademark Filth pop on drives. The elongated 16.5 in profile extends reach for two-handed backhands and overheads, and the octagon handle with vibration-dampening wrap reduces transfer to the wrist on off-center hits. USAP approved.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.6-8.0 oz\n  grip_size: 4.25 in\n  face_material: T700 raw carbon fiber, thermoformed unibody\n  core: 16 mm high-density polypropylene honeycomb\n  shape: elongated\n  length: 16.5 in\n  width: 7.375 in\n  handle_length: 5.5 in\n  swing_weight: 121\n  twist_weight: 6.20\n\nCare instructions: Wipe the raw carbon face with a microfiber after each session to preserve the peel-ply texture that drives spin. Skip abrasive cleaners and solvent-based wipes \u2014 they polish away the surface tooth. The thermoformed edge wall is impact-tolerant but not impact-proof; do not drop the paddle on hard courts. Store flat in a paddle cover; avoid hot vehicles.",
+      "similarity_score": 0.3227731092520828
+    },
+    {
+      "doc_id": "prod_030",
+      "chunk_text": "Enhance Gen 4.5 Elongated\n\nThe Enhance Gen 4.5 Elongated is the brand's flagship full-foam-core paddle, widely reviewed as one of the best foam-core options under $175. The T700 raw carbon fiber face delivers high spin and a stiff striking surface, while the EPP foam core replaces traditional polypropylene honeycomb to extend dwell time and produce a markedly softer, quieter feel on contact. The elongated profile, 5.7 in handle, and 16.5 in length combine for extra reach on backhand drives and overheads, and the foam construction widens the off-center sweet spot relative to honeycomb paddles in the same shape.\n\nPrice: $169.00 USD\n\nSpecifications:\n  weight: 8.1-8.3 oz\n  grip_size: 4.1 in\n  face_material: T700 raw carbon fiber\n  core: EPP foam (full foam core, no honeycomb)\n  shape: elongated\n  length: 16.4 in\n  width: 7.5 in\n  handle_length: 5.7 in\n  swing_weight: 118-120\n  twist_weight: 6.25\n\nCare instructions: Wipe the raw T700 carbon face with a damp microfiber after each session \u2014 solvents and abrasive cleaners erode the surface texture that drives spin. EPP foam cores are more sensitive to heat than polypropylene; never leave the paddle in a hot vehicle or in direct sunlight for extended periods, as heat can deform the foam and change the paddle's response. Store flat in a paddle cover.",
+      "similarity_score": 0.3149090027970771
+    },
+    {
+      "doc_id": "prod_020",
+      "chunk_text": "Tourna Lead Tape Roll\n\nTourna Lead Tape lets you customize your paddle's weight and balance point. Apply strips to the head for more power or to the handle for better control. The adhesive backing sticks firmly and can be repositioned during experimentation. Each roll provides enough tape for 4-6 paddle applications.\n\nPrice: $6.99 USD\n\nSpecifications:\n  material: Adhesive-backed lead alloy\n  dimensions: 1/4 in x 72 in roll\n  features: ['Repositionable adhesive', 'Easy to cut with scissors', '0.25 oz per 6-inch strip']\n\nCare instructions: Apply to a clean, dry paddle surface for best adhesion. Cover with electrical tape for a smoother feel and to prevent the lead tape from peeling during play.",
+      "similarity_score": 0.31188692654236383
+    }
+  ],
+  "confidence": 0.36831938229362854,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1548,
+    "completion_tokens": 40
+  },
+  "cost_usd": 0.0002562,
+  "cached": false,
+  "trace_id": "da110292844bc1de035dcf32b7a9ec8e",
+  "blocked_by": null
+}

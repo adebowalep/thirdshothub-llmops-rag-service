@@ -1,0 +1,40 @@
+{
+  "answer": "The cleaning instructions vary by paddle type. Here are the guidelines for each product in our catalog:\n\n1. **Bread & Butter The Filth 16mm Elongated:**\n   - Wipe the raw carbon face with a microfiber cloth after each session to preserve the peel-ply texture.\n   - Avoid abrasive cleaners and solvent-based wipes, as they can polish away the surface tooth.\n\n2. **ThirdShot Labs Nimbus K14 Paddle:**\n   - Wipe the aramid face with a soft damp cloth after play.\n   - Keep the paddle in its cover away from heat.\n\n3. **HEAD Radical Tour:**\n   - Wipe with a clean damp cloth.\n   - Inspect the edge guard periodically for cracks and replace if damaged.\n\n4. **Engage Pursuit MX:**\n   - Wipe down with a damp cloth after each session.\n   - Use a soft brush for deeper cleaning to remove debris from the textured face.\n   - Avoid exposing the paddle to temperatures above 120\u00b0F.\n\nFor optimal care, ensure you store your paddle properly and follow these guidelines based on the specific paddle you own.",
+  "sources": [
+    {
+      "doc_id": "prod_028",
+      "chunk_text": "Bread & Butter The Filth 16mm Elongated\n\nThe Bread & Butter Filth 16mm Elongated is a thermoformed unibody paddle from the brand's signature high-spin line. The T700 raw carbon fiber face holds aggressive peel-ply texture for tournament-grade topspin, and the 16 mm high-density polypropylene core provides plush dwell time on resets without losing the trademark Filth pop on drives. The elongated 16.5 in profile extends reach for two-handed backhands and overheads, and the octagon handle with vibration-dampening wrap reduces transfer to the wrist on off-center hits. USAP approved.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.6-8.0 oz\n  grip_size: 4.25 in\n  face_material: T700 raw carbon fiber, thermoformed unibody\n  core: 16 mm high-density polypropylene honeycomb\n  shape: elongated\n  length: 16.5 in\n  width: 7.375 in\n  handle_length: 5.5 in\n  swing_weight: 121\n  twist_weight: 6.20\n\nCare instructions: Wipe the raw carbon face with a microfiber after each session to preserve the peel-ply texture that drives spin. Skip abrasive cleaners and solvent-based wipes \u2014 they polish away the surface tooth. The thermoformed edge wall is impact-tolerant but not impact-proof; do not drop the paddle on hard courts. Store flat in a paddle cover; avoid hot vehicles.",
+      "similarity_score": 0.39652522871652196
+    },
+    {
+      "doc_id": "prod_031",
+      "chunk_text": "ThirdShot Labs Nimbus K14 Paddle\n\nThe Nimbus K14 is a hybrid-shape paddle with an aramid-weave face and a 14 mm honeycomb core, built for players who want a quiet, damped feel at the kitchen line. Fictional ThirdShot Labs demonstration product.\n\nPrice: $159.50 USD\n\nSpecifications:\n  weight: 7.9 oz\n  grip_size: 4.25 in\n  face_material: Aramid weave\n  core: 14 mm polypropylene honeycomb\n  shape: hybrid\n  length: 16.2 in\n  width: 7.7 in\n  edge_guard: low-profile TPU\n\nCare instructions: Wipe the aramid face with a soft damp cloth after play and keep the paddle in its cover away from heat.",
+      "similarity_score": 0.37047037092894186
+    },
+    {
+      "doc_id": "prod_005",
+      "chunk_text": "HEAD Radical Tour\n\nThe HEAD Radical Tour brings tennis engineering expertise to the court. Featuring an Extreme Spin Texture (EST) face and an Optimized Tubular Construction (OTC) frame, this paddle delivers consistent power from edge to edge with a generous sweet spot suited to all-court players.\n\nPrice: $149.99 USD\n\nSpecifications:\n  weight: 8.1 oz\n  grip_size: 4.25 in\n  face_material: Extreme Spin Texture (EST) composite\n  core: Polypropylene honeycomb\n  shape: standard\n  length: 15.875 in\n  width: 7.875 in\n\nCare instructions: Wipe with a clean damp cloth. Inspect the edge guard periodically for cracks and replace if damaged to protect the core. Store away from moisture.",
+      "similarity_score": 0.3633434772366808
+    },
+    {
+      "doc_id": "prod_003",
+      "chunk_text": "Engage Pursuit MX\n\nThe Engage Pursuit MX features a proprietary ControlPro polymer core that delivers unmatched touch and feel for dinking and soft game strategies. The textured fiberglass face adds spin capability without sacrificing control, making it a favorite among players who prioritize finesse over raw power.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.5 oz\n  grip_size: 4.25 in\n  face_material: Textured fiberglass\n  core: ControlPro polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.125 in\n\nCare instructions: Wipe down with a damp cloth after each session. The textured face can collect debris \u2014 use a soft brush for deeper cleaning. Avoid exposing the paddle to temperatures above 120\u00b0F.",
+      "similarity_score": 0.3631404808523655
+    },
+    {
+      "doc_id": "prod_033",
+      "chunk_text": "ThirdShot Labs Dockside Dry-Pocket Backpack\n\nThe Dockside backpack separates wet gear from dry gear with a roll-top waterproof pocket, and carries two paddles for players who walk or bike to the courts. Fictional ThirdShot Labs demonstration product.\n\nPrice: $74.50 USD\n\nSpecifications:\n  type: backpack\n  paddle_capacity: 2\n  compartments: 3\n  material: TPU-coated recycled nylon\n  capacity: 22 L\n  waterproof_pocket: roll-top, 4 L\n\nCare instructions: Rinse the waterproof pocket with fresh water and air dry fully before closing. Do not machine wash.",
+      "similarity_score": 0.34667616122207345
+    }
+  ],
+  "confidence": 0.36803114379131674,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1358,
+    "completion_tokens": 225
+  },
+  "cost_usd": 0.0003387,
+  "cached": false,
+  "trace_id": "07857a6152906bc289adf87d2a7b380f",
+  "blocked_by": "pii_redacted: ip_address"
+}

@@ -1,0 +1,40 @@
+{
+  "answer": "The ThirdShot Labs SnapStack Ball Retriever Tube holds 12 balls.",
+  "sources": [
+    {
+      "doc_id": "prod_037",
+      "chunk_text": "ThirdShot Labs SnapStack Ball Retriever Tube\n\nA press-down retriever tube that picks pickleballs off the court without bending and holds 12 balls. Fictional ThirdShot Labs demonstration product.\n\nPrice: $27.50 USD\n\nSpecifications:\n  ball_capacity: 12\n  material: Polycarbonate tube with aluminium collar\n  length: 34 in\n  weight: 1.4 lb\n\nCare instructions: Wipe the collar fingers free of grit and store upright.",
+      "similarity_score": 0.7306857779736875
+    },
+    {
+      "doc_id": "prod_025",
+      "chunk_text": "Gamma Hi-Rise Ball Hopper\n\nThe Gamma Hi-Rise Ball Hopper holds up to 75 balls and doubles as a convenient ball dispenser during drills and practice sessions. The hi-rise design means no bending to pick up balls \u2014 just press the basket over a ball to scoop it. Folds flat for easy storage.\n\nPrice: $34.99 USD\n\nSpecifications:\n  material: Powder-coated steel wire\n  dimensions: 19 x 16 x 33 in (standing), folds to 4 in flat\n  features: ['Holds 75 balls', 'Press-to-pick-up design', 'Rubber feet prevent scratching', 'Folds flat']\n\nCare instructions: Wipe with a dry cloth to prevent rust. Store indoors to protect the powder coating from weather damage. The rubber feet are replaceable if they wear down.",
+      "similarity_score": 0.4312997625533309
+    },
+    {
+      "doc_id": "prod_033",
+      "chunk_text": "ThirdShot Labs Dockside Dry-Pocket Backpack\n\nThe Dockside backpack separates wet gear from dry gear with a roll-top waterproof pocket, and carries two paddles for players who walk or bike to the courts. Fictional ThirdShot Labs demonstration product.\n\nPrice: $74.50 USD\n\nSpecifications:\n  type: backpack\n  paddle_capacity: 2\n  compartments: 3\n  material: TPU-coated recycled nylon\n  capacity: 22 L\n  waterproof_pocket: roll-top, 4 L\n\nCare instructions: Rinse the waterproof pocket with fresh water and air dry fully before closing. Do not machine wash.",
+      "similarity_score": 0.3794087944137714
+    },
+    {
+      "doc_id": "prod_032",
+      "chunk_text": "ThirdShot Labs Frostline 40 Cold-Weather Ball\n\nThe Frostline 40 is an outdoor ball formulated with a softer polymer blend that resists cracking in cold weather, intended for play between 35 F and 55 F. Fictional ThirdShot Labs demonstration product.\n\nPrice: $18.50 USD\n\nSpecifications:\n  hole_count: 40\n  weight: 0.92 oz\n  material: Cold-flex polymer blend\n  color: Safety orange\n  pack_size: 6\n  play_temperature_range: 35-55 F\n\nCare instructions: Store the balls indoors between sessions and rotate them during long matches. Replace any ball that goes out of round.",
+      "similarity_score": 0.3740908579831519
+    },
+    {
+      "doc_id": "prod_036",
+      "chunk_text": "ThirdShot Labs Courtside Cooling Towel\n\nA snap-to-cool evaporative towel with a carabiner loop for hanging on the fence between games. Fictional ThirdShot Labs demonstration product.\n\nPrice: $14.50 USD\n\nSpecifications:\n  material: PVA-mesh blend\n  dimensions: 40 x 12 in\n  color: Teal\n  carabiner_included: True\n\nCare instructions: Rinse after use and let air dry in the mesh pouch.",
+      "similarity_score": 0.36242317592869155
+    }
+  ],
+  "confidence": 0.4555816737705266,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1054,
+    "completion_tokens": 14
+  },
+  "cost_usd": 0.0001665,
+  "cached": false,
+  "trace_id": "0aee020f41772e0fb74e675391e8713f",
+  "blocked_by": null
+}

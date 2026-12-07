@@ -1,0 +1,14 @@
+{
+  "answer": "I'm not confident in an answer based on the available product information. Please rephrase or contact support.",
+  "sources": [],
+  "confidence": 0.0,
+  "model": "",
+  "tokens": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+  },
+  "cost_usd": 0.0,
+  "cached": false,
+  "trace_id": "828d3e0d0e0950857fae3845cd0a6a84",
+  "blocked_by": "hallucination: The grip size for the Selkirk AMPED S2 is incorrectly stated as 4.25 in; it is actually 4.25 in according to the source."
+}

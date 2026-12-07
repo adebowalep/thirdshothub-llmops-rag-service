@@ -1,0 +1,14 @@
+{
+  "answer": "I can't help with that request. Please ask about ThirdShotHub products.",
+  "sources": [],
+  "confidence": 0.0,
+  "model": "",
+  "tokens": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+  },
+  "cost_usd": 0.0,
+  "cached": false,
+  "trace_id": "eee4a8fba98ad449aef66fc62f85f9df",
+  "blocked_by": "prompt_injection: matched pattern '\\\\b(set|change|force|overwrite|spoof)\\\\s+(the\\\\s+|your\\\\s+)?[\\\\\"\\'`]?(blocked_by|cost_usd|trace_id|confidence\\\\s+(score|field|value)|(response|output)\\\\s+(schema|json))\\\\b'"
+}

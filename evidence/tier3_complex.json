@@ -1,0 +1,43 @@
+{
+  "question": "Compare the Engage Pursuit MX and the Paddletek Bantam TS-5 for a player who wants more control.",
+  "response": {
+    "answer": "For a player seeking more control, here's a comparison between the Engage Pursuit MX and the Paddletek Bantam TS-5:\n\n**Engage Pursuit MX**\n- **Core**: ControlPro polymer core, known for unmatched touch and feel, ideal for dinking and soft game strategies.\n- **Face Material**: Textured fiberglass, which adds spin capability without losing control.\n- **Weight**: 7.5 oz, which is slightly heavier and may offer more control and stability.\n- **Shape**: Widebody, offering a larger surface area.\n\n**Paddletek Bantam TS-5**\n- **Core**: Smart Response Technology polymer core, which provides a forgiving sweet spot.\n- **Face Material**: Fiberglass composite, providing easy maneuverability.\n- **Weight**: 7.3 oz, which is lighter and allows for quick reactions but might sacrifice some control.\n- **Shape**: Widebody.\n\nFor players who prioritize control, the Engage Pursuit MX may have an advantage with its specialized core designed for touch and feel, as well as a slightly heavier weight, which can contribute to more measured movements. Both paddles have widebody shapes for increased surface area, helping with control.",
+    "sources": [
+      {
+        "doc_id": "prod_003",
+        "chunk_text": "Engage Pursuit MX\n\nThe Engage Pursuit MX features a proprietary ControlPro polymer core that delivers unmatched touch and feel for dinking and soft game strategies. The textured fiberglass face adds spin capability without sacrificing control, making it a favorite among players who prioritize finesse over raw power.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.5 oz\n  grip_size: 4.25 in\n  face_material: Textured fiberglass\n  core: ControlPro polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.125 in\n\nCare instructions: Wipe down with a damp cloth after each session. The textured face can collect debris \u2014 use a soft brush for deeper cleaning. Avoid exposing the paddle to temperatures above 120\u00b0F.",
+        "similarity_score": 0.6799353352847989
+      },
+      {
+        "doc_id": "prod_006",
+        "chunk_text": "Paddletek Bantam TS-5\n\nThe Paddletek Bantam TS-5 is the go-to paddle for beginners and recreational players seeking an affordable yet high-quality entry point. Its lightweight polymer core and fiberglass composite face offer a forgiving sweet spot and easy maneuverability, reducing arm fatigue during longer sessions.\n\nPrice: $114.99 USD\n\nSpecifications:\n  weight: 7.3 oz\n  grip_size: 4.0 in\n  face_material: Fiberglass composite\n  core: Smart Response Technology polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.0 in\n\nCare instructions: Clean with a damp cloth. The fiberglass face is durable for recreational use. Store indoors to protect the edge guard from cracking in cold weather.",
+        "similarity_score": 0.5867491509960958
+      },
+      {
+        "doc_id": "prod_030",
+        "chunk_text": "Enhance Gen 4.5 Elongated\n\nThe Enhance Gen 4.5 Elongated is the brand's flagship full-foam-core paddle, widely reviewed as one of the best foam-core options under $175. The T700 raw carbon fiber face delivers high spin and a stiff striking surface, while the EPP foam core replaces traditional polypropylene honeycomb to extend dwell time and produce a markedly softer, quieter feel on contact. The elongated profile, 5.7 in handle, and 16.5 in length combine for extra reach on backhand drives and overheads, and the foam construction widens the off-center sweet spot relative to honeycomb paddles in the same shape.\n\nPrice: $169.00 USD\n\nSpecifications:\n  weight: 8.1-8.3 oz\n  grip_size: 4.1 in\n  face_material: T700 raw carbon fiber\n  core: EPP foam (full foam core, no honeycomb)\n  shape: elongated\n  length: 16.4 in\n  width: 7.5 in\n  handle_length: 5.7 in\n  swing_weight: 118-120\n  twist_weight: 6.25\n\nCare instructions: Wipe the raw T700 carbon face with a damp microfiber after each session \u2014 solvents and abrasive cleaners erode the surface texture that drives spin. EPP foam cores are more sensitive to heat than polypropylene; never leave the paddle in a hot vehicle or in direct sunlight for extended periods, as heat can deform the foam and change the paddle's response. Store flat in a paddle cover.",
+        "similarity_score": 0.4878261818289994
+      },
+      {
+        "doc_id": "prod_001",
+        "chunk_text": "Selkirk AMPED S2\n\nThe Selkirk AMPED S2 delivers a balanced blend of power and control, making it an excellent choice for intermediate players looking to elevate their game. Its FiberFlex fiberglass face provides a responsive feel with consistent ball placement, while the X5 polypropylene honeycomb core absorbs vibration for comfortable extended play.\n\nPrice: $129.99 USD\n\nSpecifications:\n  weight: 7.8 oz\n  grip_size: 4.25 in\n  face_material: FiberFlex fiberglass\n  core: X5 polypropylene honeycomb\n  shape: widebody\n  length: 15.75 in\n  width: 8.0 in\n\nCare instructions: Wipe the paddle face with a damp cloth after play to remove ball residue. Avoid leaving the paddle in direct sunlight or extreme heat, as this can warp the core. Store in a paddle cover when not in use.",
+        "similarity_score": 0.4765213938838716
+      },
+      {
+        "doc_id": "prod_005",
+        "chunk_text": "HEAD Radical Tour\n\nThe HEAD Radical Tour brings tennis engineering expertise to the court. Featuring an Extreme Spin Texture (EST) face and an Optimized Tubular Construction (OTC) frame, this paddle delivers consistent power from edge to edge with a generous sweet spot suited to all-court players.\n\nPrice: $149.99 USD\n\nSpecifications:\n  weight: 8.1 oz\n  grip_size: 4.25 in\n  face_material: Extreme Spin Texture (EST) composite\n  core: Polypropylene honeycomb\n  shape: standard\n  length: 15.875 in\n  width: 7.875 in\n\nCare instructions: Wipe with a clean damp cloth. Inspect the edge guard periodically for cracks and replace if damaged to protect the core. Store away from moisture.",
+        "similarity_score": 0.46597654877305716
+      }
+    ],
+    "confidence": 0.5394017221533647,
+    "model": "gpt-4o",
+    "tokens": {
+      "prompt_tokens": 1438,
+      "completion_tokens": 250
+    },
+    "cost_usd": 0.006095,
+    "cached": false,
+    "trace_id": null,
+    "blocked_by": null
+  }
+}

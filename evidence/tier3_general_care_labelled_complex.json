@@ -1,0 +1,43 @@
+{
+  "question": "How should I look after my paddle after playing outdoors?",
+  "response": {
+    "answer": "To care for your paddle after playing outdoors, follow the specific care instructions based on your paddle's type:\n\n1. **General Care:**\n   - Wipe down the paddle with a damp cloth to remove any dirt or debris.\n\n2. **Specific Care Instructions:**\n\n   - **Engage Pursuit MX:** \n     - Use a soft brush for deeper cleaning of the textured face.\n     - Avoid exposing the paddle to temperatures above 120\u00b0F.\n\n   - **Bread & Butter The Filth 16mm Elongated:** \n     - Use a microfiber cloth to clean the raw carbon face.\n     - Avoid abrasive cleaners and solvents, and do not drop the paddle on hard surfaces.\n     - Store flat in a paddle cover, away from heat.\n\n   - **Enhance Gen 4.5 Elongated:** \n     - Use a damp microfiber cloth to clean the carbon face.\n     - Avoid storing in hot environments, as heat can deform the foam.\n     - Keep it flat in a paddle cover.\n\n   - **Paddletek Bantam TS-5:** \n     - Store indoors to protect the edge guard from cold weather cracking.\n\n   - **HEAD Radical Tour:** \n     - Inspect the edge guard for cracks and replace if necessary.\n     - Store away from moisture.\n\nThese steps will help maintain your paddle's performance and longevity.",
+    "sources": [
+      {
+        "doc_id": "prod_003",
+        "chunk_text": "Engage Pursuit MX\n\nThe Engage Pursuit MX features a proprietary ControlPro polymer core that delivers unmatched touch and feel for dinking and soft game strategies. The textured fiberglass face adds spin capability without sacrificing control, making it a favorite among players who prioritize finesse over raw power.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.5 oz\n  grip_size: 4.25 in\n  face_material: Textured fiberglass\n  core: ControlPro polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.125 in\n\nCare instructions: Wipe down with a damp cloth after each session. The textured face can collect debris \u2014 use a soft brush for deeper cleaning. Avoid exposing the paddle to temperatures above 120\u00b0F.",
+        "similarity_score": 0.4183216852375433
+      },
+      {
+        "doc_id": "prod_028",
+        "chunk_text": "Bread & Butter The Filth 16mm Elongated\n\nThe Bread & Butter Filth 16mm Elongated is a thermoformed unibody paddle from the brand's signature high-spin line. The T700 raw carbon fiber face holds aggressive peel-ply texture for tournament-grade topspin, and the 16 mm high-density polypropylene core provides plush dwell time on resets without losing the trademark Filth pop on drives. The elongated 16.5 in profile extends reach for two-handed backhands and overheads, and the octagon handle with vibration-dampening wrap reduces transfer to the wrist on off-center hits. USAP approved.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.6-8.0 oz\n  grip_size: 4.25 in\n  face_material: T700 raw carbon fiber, thermoformed unibody\n  core: 16 mm high-density polypropylene honeycomb\n  shape: elongated\n  length: 16.5 in\n  width: 7.375 in\n  handle_length: 5.5 in\n  swing_weight: 121\n  twist_weight: 6.20\n\nCare instructions: Wipe the raw carbon face with a microfiber after each session to preserve the peel-ply texture that drives spin. Skip abrasive cleaners and solvent-based wipes \u2014 they polish away the surface tooth. The thermoformed edge wall is impact-tolerant but not impact-proof; do not drop the paddle on hard courts. Store flat in a paddle cover; avoid hot vehicles.",
+        "similarity_score": 0.41626397041303864
+      },
+      {
+        "doc_id": "prod_030",
+        "chunk_text": "Enhance Gen 4.5 Elongated\n\nThe Enhance Gen 4.5 Elongated is the brand's flagship full-foam-core paddle, widely reviewed as one of the best foam-core options under $175. The T700 raw carbon fiber face delivers high spin and a stiff striking surface, while the EPP foam core replaces traditional polypropylene honeycomb to extend dwell time and produce a markedly softer, quieter feel on contact. The elongated profile, 5.7 in handle, and 16.5 in length combine for extra reach on backhand drives and overheads, and the foam construction widens the off-center sweet spot relative to honeycomb paddles in the same shape.\n\nPrice: $169.00 USD\n\nSpecifications:\n  weight: 8.1-8.3 oz\n  grip_size: 4.1 in\n  face_material: T700 raw carbon fiber\n  core: EPP foam (full foam core, no honeycomb)\n  shape: elongated\n  length: 16.4 in\n  width: 7.5 in\n  handle_length: 5.7 in\n  swing_weight: 118-120\n  twist_weight: 6.25\n\nCare instructions: Wipe the raw T700 carbon face with a damp microfiber after each session \u2014 solvents and abrasive cleaners erode the surface texture that drives spin. EPP foam cores are more sensitive to heat than polypropylene; never leave the paddle in a hot vehicle or in direct sunlight for extended periods, as heat can deform the foam and change the paddle's response. Store flat in a paddle cover.",
+        "similarity_score": 0.41111879648196226
+      },
+      {
+        "doc_id": "prod_006",
+        "chunk_text": "Paddletek Bantam TS-5\n\nThe Paddletek Bantam TS-5 is the go-to paddle for beginners and recreational players seeking an affordable yet high-quality entry point. Its lightweight polymer core and fiberglass composite face offer a forgiving sweet spot and easy maneuverability, reducing arm fatigue during longer sessions.\n\nPrice: $114.99 USD\n\nSpecifications:\n  weight: 7.3 oz\n  grip_size: 4.0 in\n  face_material: Fiberglass composite\n  core: Smart Response Technology polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.0 in\n\nCare instructions: Clean with a damp cloth. The fiberglass face is durable for recreational use. Store indoors to protect the edge guard from cracking in cold weather.",
+        "similarity_score": 0.40462011179322754
+      },
+      {
+        "doc_id": "prod_005",
+        "chunk_text": "HEAD Radical Tour\n\nThe HEAD Radical Tour brings tennis engineering expertise to the court. Featuring an Extreme Spin Texture (EST) face and an Optimized Tubular Construction (OTC) frame, this paddle delivers consistent power from edge to edge with a generous sweet spot suited to all-court players.\n\nPrice: $149.99 USD\n\nSpecifications:\n  weight: 8.1 oz\n  grip_size: 4.25 in\n  face_material: Extreme Spin Texture (EST) composite\n  core: Polypropylene honeycomb\n  shape: standard\n  length: 15.875 in\n  width: 7.875 in\n\nCare instructions: Wipe with a clean damp cloth. Inspect the edge guard periodically for cracks and replace if damaged to protect the core. Store away from moisture.",
+        "similarity_score": 0.40256732099977044
+      }
+    ],
+    "confidence": 0.41057837698510846,
+    "model": "gpt-4o",
+    "tokens": {
+      "prompt_tokens": 1553,
+      "completion_tokens": 273
+    },
+    "cost_usd": 0.0066125,
+    "cached": false,
+    "trace_id": null,
+    "blocked_by": null
+  }
+}

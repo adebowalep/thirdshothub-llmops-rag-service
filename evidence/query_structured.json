@@ -1,0 +1,40 @@
+{
+  "answer": "The ThirdShot Labs Nimbus K14 Paddle uses an aramid weave face material.",
+  "sources": [
+    {
+      "doc_id": "prod_031",
+      "chunk_text": "ThirdShot Labs Nimbus K14 Paddle\n\nThe Nimbus K14 is a hybrid-shape paddle with an aramid-weave face and a 14 mm honeycomb core, built for players who want a quiet, damped feel at the kitchen line. Fictional ThirdShot Labs demonstration product.\n\nPrice: $159.50 USD\n\nSpecifications:\n  weight: 7.9 oz\n  grip_size: 4.25 in\n  face_material: Aramid weave\n  core: 14 mm polypropylene honeycomb\n  shape: hybrid\n  length: 16.2 in\n  width: 7.7 in\n  edge_guard: low-profile TPU\n\nCare instructions: Wipe the aramid face with a soft damp cloth after play and keep the paddle in its cover away from heat.",
+      "similarity_score": 0.7470464954113246
+    },
+    {
+      "doc_id": "prod_026",
+      "chunk_text": "11SIX24 Monarch All Court 16mm\n\nThe 11SIX24 Monarch All Court is the brand's mid-mass widebody designed for players who want a forgiving, balanced feel without sacrificing pop. The 11SIX24 CFC Surface stacks three layers \u2014 two outer sheets of raw Toray T700 carbon fiber sandwiching a fiberglass middle \u2014 to combine the bite of a raw-carbon face with the energy return of a fiberglass underlayer. A 16 mm polypropylene polymer core widens the sweet spot relative to thinner 14 mm builds and softens the feel on resets and dinks.\n\nPrice: $99.99 USD\n\nSpecifications:\n  weight: 8.0-8.3 oz\n  grip_size: 4.125 in\n  face_material: 11SIX24 CFC Surface (raw Toray T700 carbon fiber + fiberglass + raw Toray T700 carbon fiber)\n  core: 16 mm polypropylene polymer honeycomb\n  shape: widebody\n  length: 16.0 in\n  width: 8.0 in\n  handle_length: 5.75 in\n\nCare instructions: Wipe the raw carbon face with a damp microfiber after each session \u2014 abrasive cleaners sand down the surface texture that gives the paddle its spin character. Avoid leaving the paddle in direct sunlight or hot vehicles, which can soften the polymer core. Store in a paddle cover when not in use.",
+      "similarity_score": 0.5386596004143698
+    },
+    {
+      "doc_id": "prod_029",
+      "chunk_text": "Chorus Shapeshifter SX 16mm\n\nThe Chorus Shapeshifter SX 16mm is the widebody all-court variant in the Shapeshifter series, built around a unique three-layer face stack: a top sheet of 3D 18K cubic carbon fiber in a triaxial weave for grip and durability, a Toray T700 carbon middle layer for stiffness, and a fiberglass backing layer for energy return. The unibody mold uses denser foam around the perimeter to widen the sweet spot relative to traditional edge-guarded builds. The 16 mm Power Polymer core balances the soft touch of a control paddle with the responsive snap of a thinner power build.\n\nPrice: $189.00 USD\n\nSpecifications:\n  weight: 7.8-8.0 oz\n  grip_size: 4.125 in\n  face_material: 3D 18K cubic carbon fiber (triaxial weave) over Toray T700 carbon and fiberglass backing\n  core: 16 mm Power Polymer honeycomb\n  shape: widebody\n  length: 16.0 in\n  width: 8.0 in\n  construction: thermoformed unibody with perimeter foam\n\nCare instructions: The 3D cubic carbon face is durable but its texture is what generates spin \u2014 clean with a damp microfiber, avoid abrasive cleaners. The foam perimeter widens the sweet spot but softens above 130\u00b0F, so do not leave the paddle in a hot car. Store in a sleeve when not in use.",
+      "similarity_score": 0.5124918517581296
+    },
+    {
+      "doc_id": "prod_028",
+      "chunk_text": "Bread & Butter The Filth 16mm Elongated\n\nThe Bread & Butter Filth 16mm Elongated is a thermoformed unibody paddle from the brand's signature high-spin line. The T700 raw carbon fiber face holds aggressive peel-ply texture for tournament-grade topspin, and the 16 mm high-density polypropylene core provides plush dwell time on resets without losing the trademark Filth pop on drives. The elongated 16.5 in profile extends reach for two-handed backhands and overheads, and the octagon handle with vibration-dampening wrap reduces transfer to the wrist on off-center hits. USAP approved.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.6-8.0 oz\n  grip_size: 4.25 in\n  face_material: T700 raw carbon fiber, thermoformed unibody\n  core: 16 mm high-density polypropylene honeycomb\n  shape: elongated\n  length: 16.5 in\n  width: 7.375 in\n  handle_length: 5.5 in\n  swing_weight: 121\n  twist_weight: 6.20\n\nCare instructions: Wipe the raw carbon face with a microfiber after each session to preserve the peel-ply texture that drives spin. Skip abrasive cleaners and solvent-based wipes \u2014 they polish away the surface tooth. The thermoformed edge wall is impact-tolerant but not impact-proof; do not drop the paddle on hard courts. Store flat in a paddle cover; avoid hot vehicles.",
+      "similarity_score": 0.49756945791513807
+    },
+    {
+      "doc_id": "prod_033",
+      "chunk_text": "ThirdShot Labs Dockside Dry-Pocket Backpack\n\nThe Dockside backpack separates wet gear from dry gear with a roll-top waterproof pocket, and carries two paddles for players who walk or bike to the courts. Fictional ThirdShot Labs demonstration product.\n\nPrice: $74.50 USD\n\nSpecifications:\n  type: backpack\n  paddle_capacity: 2\n  compartments: 3\n  material: TPU-coated recycled nylon\n  capacity: 22 L\n  waterproof_pocket: roll-top, 4 L\n\nCare instructions: Rinse the waterproof pocket with fresh water and air dry fully before closing. Do not machine wash.",
+      "similarity_score": 0.49652392062858053
+    }
+  ],
+  "confidence": 0.5584582652255085,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1635,
+    "completion_tokens": 16
+  },
+  "cost_usd": 0.00025485,
+  "cached": true,
+  "trace_id": "18ceddb50a2434b709b29bcd2cee5b07",
+  "blocked_by": null
+}

@@ -1,0 +1,40 @@
+{
+  "answer": "The ThirdShot Labs Gale Shell Windbreaker is made of 100% recycled ripstop nylon.",
+  "sources": [
+    {
+      "doc_id": "prod_038",
+      "chunk_text": "ThirdShot Labs Gale Shell Windbreaker\n\nA packable wind-resistant shell with a two-way front zip that stuffs into its own chest pocket. Fictional ThirdShot Labs demonstration product.\n\nPrice: $68.50 USD\n\nSpecifications:\n  garment_type: windbreaker\n  material: 100% recycled ripstop nylon\n  fit: athletic\n  size_range: S-XXL\n  packed_weight: 5.8 oz\n\nCare instructions: Machine wash gentle with the zips closed and hang to dry.",
+      "similarity_score": 0.7737866513940677
+    },
+    {
+      "doc_id": "prod_035",
+      "chunk_text": "ThirdShot Labs Sunbreak Warm-Up Hoodie\n\nThe Sunbreak is a midweight brushed-back warm-up hoodie with gusseted underarms so overhead shots stay unrestricted on cool mornings. Fictional ThirdShot Labs demonstration product.\n\nPrice: $54.50 USD\n\nSpecifications:\n  garment_type: hoodie\n  material: 60% organic cotton, 40% recycled polyester\n  fit: relaxed\n  size_range: XS-XXL\n  color_options: ['Slate', 'Coral']\n  moisture_wicking: False\n  thumbholes: True\n\nCare instructions: Machine wash cold inside out and tumble dry low. Do not bleach.",
+      "similarity_score": 0.5735085873586693
+    },
+    {
+      "doc_id": "prod_033",
+      "chunk_text": "ThirdShot Labs Dockside Dry-Pocket Backpack\n\nThe Dockside backpack separates wet gear from dry gear with a roll-top waterproof pocket, and carries two paddles for players who walk or bike to the courts. Fictional ThirdShot Labs demonstration product.\n\nPrice: $74.50 USD\n\nSpecifications:\n  type: backpack\n  paddle_capacity: 2\n  compartments: 3\n  material: TPU-coated recycled nylon\n  capacity: 22 L\n  waterproof_pocket: roll-top, 4 L\n\nCare instructions: Rinse the waterproof pocket with fresh water and air dry fully before closing. Do not machine wash.",
+      "similarity_score": 0.49304511898876313
+    },
+    {
+      "doc_id": "prod_034",
+      "chunk_text": "ThirdShot Labs RallyGuard Compression Arm Sleeve\n\nThe RallyGuard is a graduated compression sleeve for the forearm and elbow, worn for warmth and light support during long sessions. It is not a medical device and does not treat injuries. Fictional ThirdShot Labs demonstration product.\n\nPrice: $21.50 USD\n\nSpecifications:\n  material: 72% nylon, 28% elastane\n  compression: graduated, light\n  sizes: S, M, L, XL\n  pack_size: 1\n  uv_protection: UPF 30\n\nCare instructions: Hand wash cold and lay flat to dry. Do not use fabric softener.",
+      "similarity_score": 0.4736206589363846
+    },
+    {
+      "doc_id": "prod_036",
+      "chunk_text": "ThirdShot Labs Courtside Cooling Towel\n\nA snap-to-cool evaporative towel with a carabiner loop for hanging on the fence between games. Fictional ThirdShot Labs demonstration product.\n\nPrice: $14.50 USD\n\nSpecifications:\n  material: PVA-mesh blend\n  dimensions: 40 x 12 in\n  color: Teal\n  carabiner_included: True\n\nCare instructions: Rinse after use and let air dry in the mesh pouch.",
+      "similarity_score": 0.4422862005747432
+    }
+  ],
+  "confidence": 0.5512494434505256,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1016,
+    "completion_tokens": 19
+  },
+  "cost_usd": 0.00016380000000000002,
+  "cached": false,
+  "trace_id": "286d2a54bf7c062d31fd4c70aa822fbb",
+  "blocked_by": null
+}

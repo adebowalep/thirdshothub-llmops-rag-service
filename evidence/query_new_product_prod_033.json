@@ -1,0 +1,40 @@
+{
+  "answer": "The ThirdShot Labs Dockside backpack carries up to 2 paddles.",
+  "sources": [
+    {
+      "doc_id": "prod_033",
+      "chunk_text": "ThirdShot Labs Dockside Dry-Pocket Backpack\n\nThe Dockside backpack separates wet gear from dry gear with a roll-top waterproof pocket, and carries two paddles for players who walk or bike to the courts. Fictional ThirdShot Labs demonstration product.\n\nPrice: $74.50 USD\n\nSpecifications:\n  type: backpack\n  paddle_capacity: 2\n  compartments: 3\n  material: TPU-coated recycled nylon\n  capacity: 22 L\n  waterproof_pocket: roll-top, 4 L\n\nCare instructions: Rinse the waterproof pocket with fresh water and air dry fully before closing. Do not machine wash.",
+      "similarity_score": 0.7275642461005225
+    },
+    {
+      "doc_id": "prod_012",
+      "chunk_text": "Selkirk Team Backpack\n\nThe Selkirk Team Backpack holds up to 4 paddles and all your gear in a ventilated, weather-resistant design. Features a dedicated paddle compartment with fleece lining, separate shoe pocket, insulated cooler pocket, and padded laptop sleeve for players heading straight from work to the court.\n\nPrice: $89.99 USD\n\nSpecifications:\n  dimensions: 20 x 13 x 9 in\n  compartments: 6\n  material: 600D polyester with PVC backing\n  capacity: 35L\n\nCare instructions: Spot clean with mild soap and water. Air dry completely before storing to prevent mildew. Machine washing is not recommended as it can damage the PVC backing and structure.",
+      "similarity_score": 0.5307827317802706
+    },
+    {
+      "doc_id": "prod_014",
+      "chunk_text": "JOOLA Tour Elite Pro Duffel\n\nThe JOOLA Tour Elite Pro Duffel is built for the serious competitor who needs maximum organization. Fits up to 6 paddles with individual protective sleeves, has a ventilated shoe compartment, thermal-lined drink pocket, and a rigid base to keep the bag upright on the court.\n\nPrice: $119.99 USD\n\nSpecifications:\n  dimensions: 24 x 14 x 12 in\n  compartments: 8\n  material: 1200D ballistic nylon\n  capacity: 52L\n\nCare instructions: Spot clean the exterior with a damp cloth. Remove the ventilated shoe divider and wash separately. The rigid base can be wiped down with a disinfecting wipe.",
+      "similarity_score": 0.4337104459227603
+    },
+    {
+      "doc_id": "prod_013",
+      "chunk_text": "Franklin Pickleball Sling Bag\n\nA compact sling bag designed for players who travel light. The Franklin Sling Bag holds 2 paddles and essentials like balls, a water bottle, and phone. The adjustable cross-body strap and lightweight design make it easy to grab and go for casual play sessions.\n\nPrice: $39.99 USD\n\nSpecifications:\n  dimensions: 18 x 10 x 5 in\n  compartments: 3\n  material: Ripstop nylon\n  capacity: 12L\n\nCare instructions: Wipe clean with a damp cloth. The ripstop nylon is water-resistant but not waterproof \u2014 avoid leaving the bag in rain.",
+      "similarity_score": 0.4274684101684807
+    },
+    {
+      "doc_id": "prod_031",
+      "chunk_text": "ThirdShot Labs Nimbus K14 Paddle\n\nThe Nimbus K14 is a hybrid-shape paddle with an aramid-weave face and a 14 mm honeycomb core, built for players who want a quiet, damped feel at the kitchen line. Fictional ThirdShot Labs demonstration product.\n\nPrice: $159.50 USD\n\nSpecifications:\n  weight: 7.9 oz\n  grip_size: 4.25 in\n  face_material: Aramid weave\n  core: 14 mm polypropylene honeycomb\n  shape: hybrid\n  length: 16.2 in\n  width: 7.7 in\n  edge_guard: low-profile TPU\n\nCare instructions: Wipe the aramid face with a soft damp cloth after play and keep the paddle in its cover away from heat.",
+      "similarity_score": 0.42545959752391216
+    }
+  ],
+  "confidence": 0.5089970862991893,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1136,
+    "completion_tokens": 15
+  },
+  "cost_usd": 0.0001794,
+  "cached": false,
+  "trace_id": "9d69f33fc52dc1b30925afac17e444b1",
+  "blocked_by": null
+}

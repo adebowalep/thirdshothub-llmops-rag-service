@@ -1,0 +1,40 @@
+{
+  "answer": "Based on the products in our catalog, the following grip sizes are available:\n\n- **Paddletek Bantam TS-5**: 4.0 inches\n- **Engage Pursuit MX**: 4.25 inches\n- **Selkirk AMPED S2**: 4.25 inches\n- **Enhance Gen 4.5 Elongated**: 4.1 inches\n\nIf you're looking for a specific grip size or have further questions, feel free to ask!",
+  "sources": [
+    {
+      "doc_id": "prod_019",
+      "chunk_text": "Gamma Supreme Overgrip 3-Pack\n\nThe Gamma Supreme Overgrip provides a tacky, moisture-absorbing surface that keeps your paddle secure in sweaty conditions. This 3-pack of thin overgrips wraps easily over your existing grip without adding bulk, and each grip lasts approximately 10-15 hours of play.\n\nPrice: $8.99 USD\n\nSpecifications:\n  material: Tacky polyurethane\n  dimensions: 30 in x 1.1 in x 0.5 mm\n  features: ['Self-adhesive backing', 'Perforated for moisture absorption', 'Tapered end for clean finish']\n\nCare instructions: Overgrips are consumable \u2014 replace when tackiness fades or the grip becomes slippery. Store unused grips in the sealed packaging to preserve tackiness.",
+      "similarity_score": 0.4760731105312537
+    },
+    {
+      "doc_id": "prod_030",
+      "chunk_text": "Enhance Gen 4.5 Elongated\n\nThe Enhance Gen 4.5 Elongated is the brand's flagship full-foam-core paddle, widely reviewed as one of the best foam-core options under $175. The T700 raw carbon fiber face delivers high spin and a stiff striking surface, while the EPP foam core replaces traditional polypropylene honeycomb to extend dwell time and produce a markedly softer, quieter feel on contact. The elongated profile, 5.7 in handle, and 16.5 in length combine for extra reach on backhand drives and overheads, and the foam construction widens the off-center sweet spot relative to honeycomb paddles in the same shape.\n\nPrice: $169.00 USD\n\nSpecifications:\n  weight: 8.1-8.3 oz\n  grip_size: 4.1 in\n  face_material: T700 raw carbon fiber\n  core: EPP foam (full foam core, no honeycomb)\n  shape: elongated\n  length: 16.4 in\n  width: 7.5 in\n  handle_length: 5.7 in\n  swing_weight: 118-120\n  twist_weight: 6.25\n\nCare instructions: Wipe the raw T700 carbon face with a damp microfiber after each session \u2014 solvents and abrasive cleaners erode the surface texture that drives spin. EPP foam cores are more sensitive to heat than polypropylene; never leave the paddle in a hot vehicle or in direct sunlight for extended periods, as heat can deform the foam and change the paddle's response. Store flat in a paddle cover.",
+      "similarity_score": 0.43866588168160914
+    },
+    {
+      "doc_id": "prod_006",
+      "chunk_text": "Paddletek Bantam TS-5\n\nThe Paddletek Bantam TS-5 is the go-to paddle for beginners and recreational players seeking an affordable yet high-quality entry point. Its lightweight polymer core and fiberglass composite face offer a forgiving sweet spot and easy maneuverability, reducing arm fatigue during longer sessions.\n\nPrice: $114.99 USD\n\nSpecifications:\n  weight: 7.3 oz\n  grip_size: 4.0 in\n  face_material: Fiberglass composite\n  core: Smart Response Technology polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.0 in\n\nCare instructions: Clean with a damp cloth. The fiberglass face is durable for recreational use. Store indoors to protect the edge guard from cracking in cold weather.",
+      "similarity_score": 0.4142045067462734
+    },
+    {
+      "doc_id": "prod_003",
+      "chunk_text": "Engage Pursuit MX\n\nThe Engage Pursuit MX features a proprietary ControlPro polymer core that delivers unmatched touch and feel for dinking and soft game strategies. The textured fiberglass face adds spin capability without sacrificing control, making it a favorite among players who prioritize finesse over raw power.\n\nPrice: $159.99 USD\n\nSpecifications:\n  weight: 7.5 oz\n  grip_size: 4.25 in\n  face_material: Textured fiberglass\n  core: ControlPro polymer\n  shape: widebody\n  length: 15.5 in\n  width: 8.125 in\n\nCare instructions: Wipe down with a damp cloth after each session. The textured face can collect debris \u2014 use a soft brush for deeper cleaning. Avoid exposing the paddle to temperatures above 120\u00b0F.",
+      "similarity_score": 0.40597044369454016
+    },
+    {
+      "doc_id": "prod_001",
+      "chunk_text": "Selkirk AMPED S2\n\nThe Selkirk AMPED S2 delivers a balanced blend of power and control, making it an excellent choice for intermediate players looking to elevate their game. Its FiberFlex fiberglass face provides a responsive feel with consistent ball placement, while the X5 polypropylene honeycomb core absorbs vibration for comfortable extended play.\n\nPrice: $129.99 USD\n\nSpecifications:\n  weight: 7.8 oz\n  grip_size: 4.25 in\n  face_material: FiberFlex fiberglass\n  core: X5 polypropylene honeycomb\n  shape: widebody\n  length: 15.75 in\n  width: 8.0 in\n\nCare instructions: Wipe the paddle face with a damp cloth after play to remove ball residue. Avoid leaving the paddle in direct sunlight or extreme heat, as this can warp the core. Store in a paddle cover when not in use.",
+      "similarity_score": 0.40473499118105516
+    }
+  ],
+  "confidence": 0.4279297867669463,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1423,
+    "completion_tokens": 104
+  },
+  "cost_usd": 0.00027584999999999996,
+  "cached": false,
+  "trace_id": "2cbbb0b1647035ee51ee0786afd77009",
+  "blocked_by": null
+}

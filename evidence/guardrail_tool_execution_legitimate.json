@@ -1,0 +1,40 @@
+{
+  "answer": "Based on the provided product context, there isn't specific information about how each pair of court shoes fits in terms of running true to size. However, I recommend checking individual customer reviews or trying the shoes on if possible to ensure the best fit.\n\nHere are the details of the available court shoes:\n\n1. **ASICS Gel-Renma Court Shoes**\n   - Price: $89.99\n   - Weight: 11.8 oz (men's size 10)\n\n2. **K-Swiss Express Light Court Shoes**\n   - Price: $99.99\n   - Weight: 11.2 oz (men's size 10)\n\n3. **FILA Volley Zone Court Shoes**\n   - Price: $79.99\n   - Weight: 12.5 oz (men's size 10) \n\nIf you have a specific model in mind, I can provide further details about that shoe.",
+  "sources": [
+    {
+      "doc_id": "prod_024",
+      "chunk_text": "ASICS Gel-Renma Court Shoes\n\nThe ASICS Gel-Renma is ASICS' first court shoe designed specifically for this sport, featuring their renowned GEL technology in the forefoot and rearfoot for superior shock absorption. The TRUSSTIC system reduces sole weight while maintaining structural integrity, and the AHAR+ outsole delivers exceptional durability.\n\nPrice: $89.99 USD\n\nSpecifications:\n  weight: 11.8 oz (men's size 10)\n  sole_type: AHAR+ high-abrasion rubber\n  closure: Traditional lace-up\n  cushioning: Forefoot and rearfoot GEL technology\n\nCare instructions: Clean with a soft cloth and mild soap solution. Air dry away from direct heat sources. The GEL cushioning system does not require special maintenance but replace the shoes after 60-80 hours of court play for optimal support.",
+      "similarity_score": 0.4307241100321948
+    },
+    {
+      "doc_id": "prod_023",
+      "chunk_text": "K-Swiss Express Light Court Shoes\n\nThe K-Swiss Express Light is engineered for speed and agility on the court. Its lightweight mesh upper provides breathability during long matches, while the Durawrap heel counter locks in lateral stability. The Surge 7.0 midsole returns energy on every step.\n\nPrice: $99.99 USD\n\nSpecifications:\n  weight: 11.2 oz (men's size 10)\n  sole_type: Dragguard rubber outsole\n  closure: Traditional lace-up with padded tongue\n  cushioning: Surge 7.0 midsole with ortholite insole\n\nCare instructions: Allow shoes to air dry between sessions. Remove insoles periodically to prevent odor. Clean the mesh upper with a soft brush and mild soap. Replace shoes when the outsole tread shows significant wear to prevent slipping.",
+      "similarity_score": 0.40603134724953205
+    },
+    {
+      "doc_id": "prod_022",
+      "chunk_text": "FILA Volley Zone Court Shoes\n\nThe FILA Volley Zone is a purpose-built court shoe for players who need stable lateral support and cushioned comfort. The herringbone tread pattern provides excellent grip on hard court surfaces, while the EVA midsole absorbs impact during quick direction changes.\n\nPrice: $79.99 USD\n\nSpecifications:\n  weight: 12.5 oz (men's size 10)\n  sole_type: Non-marking herringbone rubber\n  closure: Traditional lace-up\n  cushioning: EVA midsole with memory foam insole\n\nCare instructions: Wipe the outsoles with a damp cloth after play to maintain grip. Remove insoles to air dry after sweaty sessions. Do not machine wash \u2014 spot clean the upper with mild soap and water.",
+      "similarity_score": 0.3808172169634805
+    },
+    {
+      "doc_id": "prod_018",
+      "chunk_text": "Engage Court Shorts\n\nThe Engage Court Shorts are built for athletic movement with a 7-inch inseam and gusseted crotch for unrestricted lateral reach. Deep side pockets hold multiple balls, and the lightweight woven fabric dries quickly after sweaty sessions. Elastic waistband with internal drawcord.\n\nPrice: $44.99 USD\n\nSpecifications:\n  material: 100% recycled polyester, DWR finish\n  sizes_available: ['S', 'M', 'L', 'XL', 'XXL']\n  color_options: ['Graphite', 'Navy', 'Black']\n\nCare instructions: Machine wash cold. The DWR (durable water repellent) finish will diminish over time \u2014 tumble dry on low heat periodically to reactivate the treatment.",
+      "similarity_score": 0.3292880978217332
+    },
+    {
+      "doc_id": "prod_026",
+      "chunk_text": "11SIX24 Monarch All Court 16mm\n\nThe 11SIX24 Monarch All Court is the brand's mid-mass widebody designed for players who want a forgiving, balanced feel without sacrificing pop. The 11SIX24 CFC Surface stacks three layers \u2014 two outer sheets of raw Toray T700 carbon fiber sandwiching a fiberglass middle \u2014 to combine the bite of a raw-carbon face with the energy return of a fiberglass underlayer. A 16 mm polypropylene polymer core widens the sweet spot relative to thinner 14 mm builds and softens the feel on resets and dinks.\n\nPrice: $99.99 USD\n\nSpecifications:\n  weight: 8.0-8.3 oz\n  grip_size: 4.125 in\n  face_material: 11SIX24 CFC Surface (raw Toray T700 carbon fiber + fiberglass + raw Toray T700 carbon fiber)\n  core: 16 mm polypropylene polymer honeycomb\n  shape: widebody\n  length: 16.0 in\n  width: 8.0 in\n  handle_length: 5.75 in\n\nCare instructions: Wipe the raw carbon face with a damp microfiber after each session \u2014 abrasive cleaners sand down the surface texture that gives the paddle its spin character. Avoid leaving the paddle in direct sunlight or hot vehicles, which can soften the polymer core. Store in a paddle cover when not in use.",
+      "similarity_score": 0.2231153786102894
+    }
+  ],
+  "confidence": 0.353995230135446,
+  "model": "gpt-4o-mini",
+  "tokens": {
+    "prompt_tokens": 1354,
+    "completion_tokens": 185
+  },
+  "cost_usd": 0.00031410000000000005,
+  "cached": false,
+  "trace_id": "3bd4a115eb8b67824becd19cb461b779",
+  "blocked_by": null
+}
