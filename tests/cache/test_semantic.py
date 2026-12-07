@@ -85,6 +85,7 @@ def test_lookup_returns_cached_response_above_threshold():
             key="cache:abc",
             distance=0.02,  # similarity 0.98 ≥ 0.95
             response_json=cached.model_dump_json(),
+            question="What is the weight of the Selkirk?",
         ),
     )
     with patch("src.cache.semantic._client") as client, patch(

@@ -27,6 +27,7 @@ both names from a single module.
 
 import json
 import logging
+from contextvars import ContextVar
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -54,12 +55,26 @@ _client = OpenAI(
     timeout=settings.openai_timeout_s,
 )
 
-__all__ = ["check_hallucination", "is_off_topic"]
+__all__ = ["check_hallucination", "is_off_topic", "last_check_unverified", "reset_check_status"]
+
+# Per request: did the most recent check fail to reach a verdict?
+_unverified: ContextVar[bool] = ContextVar("judge_unverified", default=False)
+
+
+def reset_check_status() -> None:
+    """Call before checking a new answer."""
+    _unverified.set(False)
+
+
+def last_check_unverified() -> bool:
+    """True if the last answer was passed or blocked without a real verdict."""
+    return _unverified.get()
 
 
 def _judge_unavailable() -> str | None:
     """Apply the configured failure policy and make the failure countable."""
     metrics.increment("judge_failures")
+    _unverified.set(True)
     if settings.judge_fail_closed:
         return "hallucination_check_unavailable"
     return None
@@ -74,6 +89,7 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
     behaviour of the NLI variant and return ``None``. Any error inside
     the judge call is logged at WARN and treated as a pass (fail-open).
     """
+    _unverified.set(False)
     if not sources:
         return None
 
@@ -115,6 +131,6 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
     if verdict == "NOT_SUPPORTED":
         reason = parsed.get("reason", "judge marked answer as not supported")
         return f"hallucination: {reason}"
-    if verdict != "SUPPORTED" and settings.judge_fail_closed:
+    if verdict != "SUPPORTED":
         return _judge_unavailable()
     return None
