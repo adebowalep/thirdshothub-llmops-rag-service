@@ -16,8 +16,8 @@ Trade-offs:
   visible in ``data/cost_log.jsonl``.
 - **Fail-open**: any error (network, rate limit, JSON parse, missing
   field) returns ``None`` — the answer flows through unblocked. The
-  alternative (false-positive on a network blip) is worse for a course
-  demo. A WARN-level log entry surfaces the failure for operators.
+  failure is logged and counted (``judge_failures`` in ``/metrics``).
+  Set ``JUDGE_FAIL_CLOSED=true`` to block instead.
 
 ``is_off_topic`` is re-exported from ``src.guardrails.llm_guard`` —
 that scanner (BanTopics zero-shot) works fine and didn't need
@@ -32,6 +32,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 from openai import OpenAI
 
+from src import metrics
 from src.config import settings
 from src.cost.tracker import log_request
 from src.guardrails.llm_guard.output_guards import is_off_topic
@@ -50,9 +51,18 @@ _env = Environment(
 _client = OpenAI(
     api_key=settings.openai_api_key,
     base_url=settings.openai_base_url or None,
+    timeout=settings.openai_timeout_s,
 )
 
 __all__ = ["check_hallucination", "is_off_topic"]
+
+
+def _judge_unavailable() -> str | None:
+    """Apply the configured failure policy and make the failure countable."""
+    metrics.increment("judge_failures")
+    if settings.judge_fail_closed:
+        return "hallucination_check_unavailable"
+    return None
 
 
 def check_hallucination(answer: str, sources: list[Source]) -> str | None:
@@ -79,8 +89,8 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
             response_format={"type": "json_object"},
         )
     except Exception as exc:
-        LOGGER.warning("LLM judge call failed; failing open: %s", exc)
-        return None
+        LOGGER.warning("LLM judge call failed: %s", exc)
+        return _judge_unavailable()
 
     raw = response.choices[0].message.content or "{}"
     try:
@@ -88,11 +98,11 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
         verdict = parsed["verdict"]
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
         LOGGER.warning(
-            "LLM judge returned unparseable response %r; failing open: %s",
+            "LLM judge returned unparseable response %r: %s",
             raw[:200],
             exc,
         )
-        return None
+        return _judge_unavailable()
 
     # Log the cost regardless of verdict — we paid for the call.
     usage = TokenUsage(
@@ -105,4 +115,6 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
     if verdict == "NOT_SUPPORTED":
         reason = parsed.get("reason", "judge marked answer as not supported")
         return f"hallucination: {reason}"
+    if verdict != "SUPPORTED" and settings.judge_fail_closed:
+        return _judge_unavailable()
     return None

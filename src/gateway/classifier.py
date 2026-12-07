@@ -5,22 +5,26 @@ generalises to unseen phrasings. Cost is ~$0.0001 per call, which is
 the price of teaching students that cheap models can be useful
 infrastructure for routing decisions, not just answer generation.
 
-To change the routing prompt, edit ``prompts/classifier.j2``. Bad JSON
+To change the routing prompt, edit ``prompts/classifier.j2``. A failed call, bad JSON
 or unexpected labels fall through to ``"complex"`` — the safer (more
 capable, more expensive) route.
 """
 
 import json
+import logging
 from pathlib import Path
 from typing import Literal
 
 from jinja2 import Environment, FileSystemLoader
 from openai import OpenAI
 
+from src import metrics
 from src.config import settings
 from src.cost.tracker import log_request
 from src.models import TokenUsage
 from src.pricing import compute_cost
+
+LOGGER = logging.getLogger(__name__)
 
 QueryType = Literal["budget", "simple", "complex"]
 
@@ -36,6 +40,7 @@ _env = Environment(
 _client = OpenAI(
     api_key=settings.openai_api_key,
     base_url=settings.openai_base_url or None,
+    timeout=settings.openai_timeout_s,
 )
 
 
@@ -64,11 +69,17 @@ def classify(question: str) -> QueryType:
     prompt = _env.get_template("classifier.j2").render(
         query=question, budget_enabled=budget_enabled
     )
-    response = _client.chat.completions.create(
-        model=settings.model_simple,
-        messages=[{"role": "user", "content": prompt}],
-        response_format={"type": "json_object"},
-    )
+    try:
+        response = _client.chat.completions.create(
+            model=settings.model_simple,
+            messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"},
+        )
+    except Exception as exc:
+        # Routing is an optimisation; losing it should not lose the answer.
+        LOGGER.warning("Classifier call failed; routing to complex: %s", exc)
+        metrics.increment("classifier_failures")
+        return "complex"
     _log_classification_cost(response)
     raw = response.choices[0].message.content or "{}"
     try:
