@@ -1,0 +1,19 @@
+Records:           90
+Actual cost:       $0.0563
+Baseline (gpt-4o): $0.2488
+Savings:           $0.1924 (77.4%)
+
+Per-tier summary:
+  gpt-4o       N=   8  avg=$0.0055/query  total=$0.0441
+  gpt-4o-mini  N=  82  avg=$0.0001/query  total=$0.0123
+
+Provenance:        90 real, 0 synthetic (seeded, not billed)
+
+By call type and model (one row per tier actually used):
+  classification       gpt-4o-mini    N=  30  avg=$0.000041  total=$0.001222
+  complex              gpt-4o         N=   8  avg=$0.005508  total=$0.044065
+  hallucination_check  gpt-4o-mini    N=  30  avg=$0.000198  total=$0.005955
+  simple               gpt-4o-mini    N=  22  avg=$0.000232  total=$0.005107
+
+Routing-only net savings, all entries (baseline gpt-4o for answers):
+  actual=$0.056349  baseline=$0.135135  saved=$0.078786 (58.3%)

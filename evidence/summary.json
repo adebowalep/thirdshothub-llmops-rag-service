@@ -1,0 +1,34 @@
+{
+  "d1_retrieval": {
+    "status": "PASS",
+    "detail": "new products found in sources: ['prod_031', 'prod_032', 'prod_033']"
+  },
+  "d2_structured": {
+    "status": "PASS",
+    "detail": "missing=[] trace_id=18ceddb50a2434b709b29bcd2cee5b07"
+  },
+  "d3_routing": {
+    "status": "PASS",
+    "detail": "models={'simple': 'gpt-4o-mini', 'complex': 'gpt-4o', 'borderline': 'gpt-4o'}"
+  },
+  "d6_guardrails": {
+    "status": "PASS",
+    "detail": "unexpected: none"
+  },
+  "d4_ingestion": {
+    "status": "PASS",
+    "detail": "queryable=['prod_036', 'prod_037', 'prod_038'] quarantined=['inbox_039_missing_price.json.error.txt']"
+  },
+  "d7_traces": {
+    "status": "PASS",
+    "detail": "12 traced requests; export exit=0"
+  },
+  "d8_cost": {
+    "status": "PASS",
+    "detail": "90 entries (90 real, 0 synthetic)"
+  },
+  "d9_suite": {
+    "status": "PASS",
+    "detail": "make test ok=True, make verify ok=True"
+  }
+}

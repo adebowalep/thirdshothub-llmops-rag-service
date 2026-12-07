@@ -1,0 +1,5 @@
+{"timestamp": "2026-12-07T19:07:16.677236+00:00", "model": "gpt-4o-mini", "prompt_tokens": 1297, "completion_tokens": 19, "cost_usd": 0.00020595, "query_type": "simple"}
+{"timestamp": "2026-12-07T19:07:18.029850+00:00", "model": "gpt-4o-mini", "prompt_tokens": 1107, "completion_tokens": 35, "cost_usd": 0.00018705, "query_type": "hallucination_check"}
+{"timestamp": "2026-12-07T19:07:22.977777+00:00", "model": "gpt-4o-mini", "prompt_tokens": 149, "completion_tokens": 27, "cost_usd": 3.8549999999999995e-05, "query_type": "classification"}
+{"timestamp": "2026-12-07T19:07:24.787466+00:00", "model": "gpt-4o-mini", "prompt_tokens": 1153, "completion_tokens": 15, "cost_usd": 0.00018194999999999998, "query_type": "simple"}
+{"timestamp": "2026-12-07T19:07:26.350467+00:00", "model": "gpt-4o-mini", "prompt_tokens": 957, "completion_tokens": 39, "cost_usd": 0.00016695, "query_type": "hallucination_check"}
