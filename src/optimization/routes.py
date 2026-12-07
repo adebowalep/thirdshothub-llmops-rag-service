@@ -22,15 +22,16 @@ import json
 import logging
 from typing import Iterator
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from src import metrics
 from src.config import settings
 from src.cost.tracker import log_request
+from src.gateway.controls import require_access, require_budget
 from src.gateway.classifier import classify
-from src.gateway.router import select_model
+from src.gateway.router import catalog_response, select_model
 from src.guardrails.llm_guard.input_guards import detect_pii, detect_prompt_injection
 from src.guardrails.llm_judge.output_guards import check_hallucination, is_off_topic
 from src.guardrails.redaction import StreamRedactor, redact_response, redact_text
@@ -41,7 +42,8 @@ from src.guardrails.wrapper import (
 )
 from src.models import QueryResponse
 from src.optimization.streaming import stream_completion
-from src.rag.retriever import retrieve
+from src.rag.completeness import missing_details
+from src.rag.retriever import confidence_of, retrieve
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -77,10 +79,25 @@ def _blocked_stream(blocked: QueryResponse) -> Iterator[str]:
     yield _sse_event({"type": "done", "response": json.loads(blocked.model_dump_json())})
 
 
-def _stream(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
+def _notes(flag: str | None, pii_found: list[str], output_pii: list[str]) -> str | None:
+    notes = [flag] if flag else []
+    if pii_found:
+        notes.append(f"pii_redacted: {','.join(pii_found)}")
+    if output_pii:
+        metrics.increment("output_pii_redactions")
+        notes.append(f"output_pii_redacted: {','.join(output_pii)}")
+    return "; ".join(notes) or None
+
+
+def _stream(
+    question: str, top_k: int, pii_found: list[str], exact: QueryResponse | None = None
+) -> Iterator[str]:
     """Yield SSE events for one query, ending in ``done`` or ``error``."""
     try:
-        yield from _answer_events(question, top_k, pii_found)
+        if exact:
+            yield from _exact_events(exact, pii_found)
+        else:
+            yield from _answer_events(question, top_k, pii_found)
     except Exception:
         # The 200 status is already sent, so report the failure in-band and
         # keep internal details out of the client.
@@ -89,14 +106,20 @@ def _stream(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
         yield _sse_event({"type": "error", "message": STREAM_ERROR_MESSAGE})
 
 
+def _exact_events(exact: QueryResponse, pii_found: list[str]) -> Iterator[str]:
+    """A catalog answer is built from records: nothing to stream or judge."""
+    response, output_pii = redact_response(exact)
+    yield _sse_event({"type": "token", "content": response.answer})
+    response = response.model_copy(update={"blocked_by": _notes(None, pii_found, output_pii)})
+    yield _sse_event({"type": "done", "response": json.loads(response.model_dump_json())})
+
+
 def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
     buffered = settings.stream_buffer_until_checked
     query_type = classify(question)
     model = select_model(query_type)
     sources = retrieve(question, top_k=top_k)
-    confidence = (
-        sum(s.similarity_score for s in sources) / len(sources) if sources else 0.0
-    )
+    confidence = confidence_of(sources)
 
     redactor = StreamRedactor()
     held: list[str] = []
@@ -127,6 +150,15 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
     if flag:
         metrics.increment("stream_answers_flagged")
         flag, _ = redact_text(flag)
+    elif settings.completeness_check:
+        if extra := missing_details(question, answer):
+            metrics.increment("answers_completed")
+            answer += extra
+            extra, _ = redact_text(extra)
+            if buffered:
+                held.append(extra)
+            else:
+                yield _sse_event({"type": "token", "content": extra})
 
     response, output_pii = redact_response(
         QueryResponse(
@@ -143,17 +175,12 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
     else:
         for token in held:
             yield _sse_event({"type": "token", "content": token})
-        notes = [flag] if flag else []
-        if pii_found:
-            notes.append(f"pii_redacted: {','.join(pii_found)}")
-        if output_pii:
-            metrics.increment("output_pii_redactions")
-            notes.append(f"output_pii_redacted: {','.join(output_pii)}")
-        response = response.model_copy(update={"blocked_by": "; ".join(notes) or None})
+        notes = _notes(flag, pii_found, output_pii)
+        response = response.model_copy(update={"blocked_by": notes})
     yield _sse_event({"type": "done", "response": json.loads(response.model_dump_json())})
 
 
-@router.post("/query/stream")
+@router.post("/query/stream", dependencies=[Depends(require_access)])
 def query_stream(request: StreamQueryRequest) -> StreamingResponse:
     """Stream a FAQ answer token-by-token via Server-Sent Events.
 
@@ -170,7 +197,10 @@ def query_stream(request: StreamQueryRequest) -> StreamingResponse:
             media_type="text/event-stream",
         )
     cleaned, pii_found = detect_pii(request.question)
+    exact = catalog_response(cleaned)
+    if exact is None:
+        require_budget()  # refuse before the stream opens, with a real status
     return StreamingResponse(
-        _stream(cleaned, request.top_k, pii_found),
+        _stream(cleaned, request.top_k, pii_found, exact),
         media_type="text/event-stream",
     )

@@ -18,6 +18,7 @@ ROOT_SPAN = "query_request"
 STAGE_SPANS = (
     "input_guard.injection",
     "input_guard.pii",
+    "catalog.answer",
     "cache.lookup",
     "classification",
     "retrieval",
