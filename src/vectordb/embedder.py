@@ -7,6 +7,7 @@ from src.config import settings
 _client = OpenAI(
     api_key=settings.openai_api_key,
     base_url=settings.openai_base_url or None,
+    timeout=settings.openai_timeout_s,
 )
 
 
