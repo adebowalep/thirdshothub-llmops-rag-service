@@ -121,6 +121,28 @@ Modified files:
 - `src/vectordb/embedder.py`
 - `tests/integration/test_dependency_graph.py`
 
+## Phase 3: structured retrieval, synchronisation and service controls
+
+New files:
+
+- `data/eval/v1/questions.jsonl`
+- `docs/BASELINE.md`
+- `docs/EVALUATION.md`
+- `scripts/eval_harness.py`
+- `scripts/sync_catalog.py`
+- `src/catalog/` (all files)
+- `src/gateway/controls.py`
+- `src/ingestion/sync.py`
+- `src/rag/completeness.py`
+- `tests/catalog/` (all files)
+- `tests/evaluation/test_harness.py`
+- `tests/security/test_service_controls.py`
+
+Starter files changed in this phase include `src/rag/retriever.py`, `src/ingestion/watcher.py`,
+`src/cache/semantic.py`, `src/gateway/app.py`, `router.py` and `routes.py`,
+`src/optimization/routes.py`, `scripts/load_data.py` and four existing tests whose expectations
+changed with the behaviour.
+
 ## Third-party models and data
 
 Guard models are downloaded at run time and carry their own licences; `dslim/bert-base-NER` is used
