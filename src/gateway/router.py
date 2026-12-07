@@ -12,8 +12,8 @@ from src.catalog import answer_from_catalog, load_catalog, plan_query
 from src.config import settings
 from src.cost.tracker import log_request
 from src.gateway.classifier import QueryType, classify
-from src.models import QueryResponse, TokenUsage
-from src.rag.retriever import product_source
+from src.models import QueryResponse, Source, TokenUsage
+from src.rag.retriever import FACTS_PREFIX, product_source
 from src.spans import span
 from src.tracing import traced_pipeline
 
@@ -37,12 +37,19 @@ def catalog_response(question: str) -> QueryResponse | None:
         return None
     if result is None:
         return None
+    sources = [product_source(catalog.products[i]) for i in result.product_ids]
+    if result.evidence:
+        sources.append(Source(
+            doc_id=f"{FACTS_PREFIX}{result.evidence_title}",
+            chunk_text=result.evidence,
+            similarity_score=0.0,
+        ))
     usage = TokenUsage(prompt_tokens=0, completion_tokens=0)
     log_request(CATALOG_MODEL, usage, 0.0, "catalog")
     metrics.increment("catalog_answers")
     return QueryResponse(
         answer=result.text,
-        sources=[product_source(catalog.products[i]) for i in result.product_ids],
+        sources=sources,
         confidence=1.0,
         model=CATALOG_MODEL,
         tokens=usage,

@@ -213,7 +213,8 @@ def _score_offline(item: dict, response, sent: list[str], collection) -> dict:
     if exact:
         row["catalog_facts"] = all(has_fact(answer, f) for f in item["facts"])
         if item["relevant"] and item["category"] in ("filter", "superlative", "compare"):
-            row["catalog_set"] = set(source_ids) == set(item["relevant"])
+            products = {s for s in source_ids if not s.startswith("catalog:")}
+            row["catalog_set"] = products == set(item["relevant"])
         # A direct answer to a question that needs judgement would be wrong.
         row["catalog_overreach"] = expect in ("advice", "unavailable", "off_topic")
     elif sent and expect == "answer" and item["relevant"]:

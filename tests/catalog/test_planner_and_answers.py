@@ -108,3 +108,61 @@ def test_defers_to_the_model_instead_of_dropping_a_constraint(question):
 ])
 def test_product_name_resolution(question, ids):
     assert list(plan_query(question, load_catalog()).named) == ids
+
+
+@pytest.mark.parametrize(
+    ("question", "attribute", "pick"),
+    [
+        ("What is the most expensive paddle you sell?", "price", max),
+        ("What is the cheapest product you sell?", "price", min),
+    ],
+)
+def test_superlative_sources_show_every_value_compared(question, attribute, pick):
+    from src.gateway.router import catalog_response
+    from src.guardrails.redaction import redact_response
+
+    response = catalog_response(question)
+    table = response.sources[-1]
+    assert table.doc_id.startswith("catalog:")
+
+    catalog = load_catalog()
+    category = "paddles" if "paddle" in question else None
+    candidates = [p for p in catalog.values() if category in (None, p["category"])]
+    rows = table.chunk_text.splitlines()[1:]
+    assert len(rows) == len(candidates)
+    for product in candidates:
+        assert f"- {product['name']}: {attribute} ${product[attribute]:,.2f}" in rows
+
+    best = pick(candidates, key=lambda p: p[attribute])
+    assert best["name"] in rows[0] and best["name"] in response.answer
+    assert redact_response(response)[0].sources[-1].chunk_text == table.chunk_text
+
+
+def test_a_shortened_table_keeps_the_best_rows(monkeypatch):
+    from src.catalog import answer
+
+    monkeypatch.setattr(answer, "_MAX_EVIDENCE_ROWS", 2)
+    result = _answer("What is the most expensive paddle you sell?")
+    assert "Selkirk Vanguard Power Air" in result.evidence.splitlines()[1]
+    assert result.evidence.endswith("further rows omitted; none ranks higher.")
+
+
+def test_only_superlatives_carry_a_comparison_table():
+    assert _answer("Which paddles cost less than $150?").evidence == ""
+
+
+def test_redaction_leaves_every_comparison_table_intact():
+    import json
+    from pathlib import Path
+
+    from src.gateway.router import catalog_response
+    from src.guardrails.redaction import redact_response
+
+    questions = Path(__file__).resolve().parents[2] / "data/eval/v1/questions.jsonl"
+    checked = 0
+    for line in questions.read_text().splitlines():
+        response = catalog_response(json.loads(line)["question"])
+        if response and response.sources and response.sources[-1].doc_id.startswith("catalog:"):
+            assert redact_response(response)[0].sources[-1] == response.sources[-1]
+            checked += 1
+    assert checked >= 15
