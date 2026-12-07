@@ -1,0 +1,11 @@
+{
+  "product_id": "prod_039",
+  "name": "ThirdShot Labs Unpriced Grip Band",
+  "category": "accessories",
+  "brand": "ThirdShot Labs",
+  "description": "Deliberately invalid record used to demonstrate quarantine: the price field is missing. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "width": "1 in"
+  },
+  "care_instructions": "Hand wash."
+}

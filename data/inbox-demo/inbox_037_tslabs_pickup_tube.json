@@ -1,0 +1,15 @@
+{
+  "product_id": "prod_037",
+  "name": "ThirdShot Labs SnapStack Ball Retriever Tube",
+  "category": "accessories",
+  "brand": "ThirdShot Labs",
+  "price": 27.5,
+  "description": "A press-down retriever tube that picks pickleballs off the court without bending and holds 12 balls. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "ball_capacity": 12,
+    "material": "Polycarbonate tube with aluminium collar",
+    "length": "34 in",
+    "weight": "1.4 lb"
+  },
+  "care_instructions": "Wipe the collar fingers free of grit and store upright."
+}

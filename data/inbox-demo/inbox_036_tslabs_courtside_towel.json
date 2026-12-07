@@ -1,0 +1,15 @@
+{
+  "product_id": "prod_036",
+  "name": "ThirdShot Labs Courtside Cooling Towel",
+  "category": "accessories",
+  "brand": "ThirdShot Labs",
+  "price": 14.5,
+  "description": "A snap-to-cool evaporative towel with a carabiner loop for hanging on the fence between games. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "material": "PVA-mesh blend",
+    "dimensions": "40 x 12 in",
+    "color": "Teal",
+    "carabiner_included": true
+  },
+  "care_instructions": "Rinse after use and let air dry in the mesh pouch."
+}

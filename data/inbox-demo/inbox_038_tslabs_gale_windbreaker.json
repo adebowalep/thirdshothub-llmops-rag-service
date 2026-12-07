@@ -1,0 +1,16 @@
+{
+  "product_id": "prod_038",
+  "name": "ThirdShot Labs Gale Shell Windbreaker",
+  "category": "apparel",
+  "brand": "ThirdShot Labs",
+  "price": 68.5,
+  "description": "A packable wind-resistant shell with a two-way front zip that stuffs into its own chest pocket. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "garment_type": "windbreaker",
+    "material": "100% recycled ripstop nylon",
+    "fit": "athletic",
+    "size_range": "S-XXL",
+    "packed_weight": "5.8 oz"
+  },
+  "care_instructions": "Machine wash gentle with the zips closed and hang to dry."
+}
