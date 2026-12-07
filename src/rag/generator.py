@@ -7,6 +7,7 @@ change tone, response constraints, or the citation style; this module
 just renders it.
 """
 
+import re
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -30,13 +31,20 @@ _env = Environment(
 _client = OpenAI(
     api_key=settings.openai_api_key,
     base_url=settings.openai_base_url or None,
+    timeout=settings.openai_timeout_s,
 )
+
+
+# Catalog text is untrusted (anything dropped in data/inbox is indexed). A
+# chunk containing the closing marker would otherwise end the data block early.
+_CONTEXT_MARKER = re.compile(r"<{2,}\s*/?\s*(?:BEGIN|END)[_ ]CONTEXT\s*>{2,}", re.IGNORECASE)
 
 
 def render_system_prompt(sources: list[Source]) -> str:
     """Render the rag_system.j2 template with retrieved chunks as context."""
     contexts = "\n\n".join(
-        f"[{s.doc_id}] {s.chunk_text}" for s in sources
+        f"[{s.doc_id}] {_CONTEXT_MARKER.sub('[marker removed]', s.chunk_text)}"
+        for s in sources
     )
     template = _env.get_template("rag_system.j2")
     return template.render(contexts=contexts)
