@@ -62,3 +62,16 @@ def test_published_live_ragas_means_match_the_raw_files():
         )
         assert f"| **RAGAS {label}** | **{old:.3f}**" in document
         assert f"**{new:.3f}**" in document
+
+
+def test_published_superlative_rescore_matches_the_raw_file():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    document = (root / "docs/EVALUATION.md").read_text()
+    rows = json.loads((root / "reports/phase3/rescore_superlatives.json").read_text())["per_row"]
+    for key, label in (("without", "Re-scored without the table"), ("with", "**Re-scored with the table**")):
+        mean = sum(row[key] for row in rows) / len(rows)
+        value = f"**{mean:.3f}**" if key == "with" else f"{mean:.3f}"
+        assert f"| {label} | {value} |" in document

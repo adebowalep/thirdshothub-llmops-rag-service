@@ -112,9 +112,30 @@ Same questions, paired across versions:
   its source, so nothing in the response shows it is the highest or lowest. The rankings themselves
   matched the labels (15 of 15 complete), but a reader of the sources cannot check them. **Changed after this run:** the response now also
   carries the compared value of every candidate, best first. The scores above are from before that
-  change, and RAGAS has **not** been re-run, so no improvement is claimed.
+  change; the re-score below measures it.
 - **Relevancy: most likely the answer style.** Filter answers are a count line and a bare list. This
   explanation has not been tested.
+
+### Re-score of the superlative answers
+
+On 2026-12-08 the 15 superlative catalog answers from the live run were scored again with the same
+judge, twice in one session: with the original sources, and with the comparison table added. Answer
+text and product sources were unchanged.
+
+| Faithfulness, n = 15 | Mean |
+|---|---|
+| First live run | 0.572 |
+| Re-scored without the table | 0.572 |
+| **Re-scored with the table** | **0.956** |
+
+Without the table, every question scored the same as in the first run, so judge variation does not
+explain the difference. With it, 13 of 15 scored 1.0 and two weight questions (`superlative-04`,
+`superlative-15`) stayed at 0.667; those two have not been investigated.
+
+This shows the ranking can now be checked from the sources. It does not show more correct answers
+(the text did not change). It covers faithfulness only, on one judge, and the full 87-question RAGAS
+run was **not** repeated, so the headline means above are unchanged. Rows:
+[`rescore_superlatives.json`](../reports/phase3/rescore_superlatives.json).
 
 ### Manual reading of the misses
 

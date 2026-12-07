@@ -54,7 +54,7 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **47 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **468 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **469 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
@@ -331,7 +331,9 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 - Not hosted: there is no public demo.
 - Superlative answers lowered RAGAS faithfulness in the live run because only the winner was attached
-  as a source. The compared values are now attached; **the score has not been re-measured**.
+  as a source. The compared values are now attached, and re-scoring those 15 answers raised their
+  faithfulness from 0.572 to 0.956. The full RAGAS run has not been repeated
+  ([details](docs/EVALUATION.md#re-score-of-the-superlative-answers)).
 - Filter answers are terse lists and scored lower on RAGAS answer relevancy.
 - The live comparison is a single run per version, with no significance analysis.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
@@ -343,7 +345,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Repeat the live runs, including the superlative fix, with a paired analysis.
+1. Repeat the full live runs on the current code with a paired analysis.
 2. Reference answers for the 144 questions, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.
