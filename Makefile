@@ -46,7 +46,10 @@ serve-proxy: ## Run FastAPI dev server for Udacity Workspace (sets /proxy prefix
 	# unprefixed paths internally, so all curl-based smoke tests, scripts,
 	# and the OTel exporter (localhost:6006/v1/traces) work unchanged.
 	# Use plain `make serve` for local development.
-	PHOENIX_HOST_ROOT_PATH=/proxy/6006 \
+	# ALLOW_UNAUTHENTICATED: the workspace proxy forwards requests, which the
+	# service otherwise refuses without API keys. Only for the signed-in
+	# course workspace; the daily cost limit still applies.
+	ALLOW_UNAUTHENTICATED=true PHOENIX_HOST_ROOT_PATH=/proxy/6006 \
 	uv run uvicorn src.gateway.app:app --reload --reload-dir src --port 8080 --root-path /proxy/8080
 
 watch: ## Start file-watcher
@@ -152,3 +155,19 @@ check-links: ## Verify relative links in Markdown files
 
 guard-benchmark: ## Show what the regex injection layer catches and misses
 	python3 scripts/guard_regex_benchmark.py
+
+.PHONY: sync-catalog
+
+sync-catalog: ## Show what would change to make the index match the product files (add ARGS=--apply)
+	uv run python scripts/sync_catalog.py $(ARGS)
+
+.PHONY: eval-offline eval-recorded eval-budget
+
+eval-offline: ## Run the 144-question set through the real request path with fakes (no API cost)
+	uv run python scripts/eval_harness.py offline
+
+eval-recorded: ## Re-score the recorded live run with the new retrieval and completeness (no API cost)
+	uv run python scripts/eval_harness.py recorded
+
+eval-budget: ## Estimate the cost of a paid evaluation run before approving it
+	uv run python scripts/eval_harness.py budget

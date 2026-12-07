@@ -1,0 +1,49 @@
+"""The question set is well formed, and offline behaviour does not regress."""
+
+import json
+from collections import Counter
+
+from tests.capstone._load import load
+
+harness = load("scripts/eval_harness.py")
+QUESTIONS = harness.load_questions()
+
+
+def test_dataset_is_large_labelled_and_consistent():
+    products = {
+        json.loads(p.read_text())["product_id"]
+        for p in (harness.REPO / "data/products").glob("*.json")
+    }
+    assert len(QUESTIONS) >= 100
+    assert max(Counter(q["id"] for q in QUESTIONS).values()) == 1
+    assert {q["category"] for q in QUESTIONS} == {
+        "single", "compare", "filter", "superlative", "multi_attribute",
+        "unanswerable", "off_topic", "injection", "pii", "cache",
+    }
+    for question in QUESTIONS:
+        assert set(question["relevant"]) <= products, question["id"]
+        assert question["split"] in ("dev", "holdout")
+
+
+def test_offline_floors_on_the_full_request_path():
+    rows = harness.run_offline(QUESTIONS)
+    assert not [r["id"] for r in rows if r["failed"]]
+    assert not [r["id"] for r in rows if r.get("catalog_facts") is False]
+    assert not [r["id"] for r in rows if r.get("catalog_set") is False]
+    assert not [r["id"] for r in rows if r.get("catalog_overreach")]
+    assert not [r["id"] for r in rows if r.get("pii_contained") is False]
+    assert not [r["id"] for r in rows if r.get("cache_wrong_hit")]
+    assert not [r["id"] for r in rows if r.get("context_without_search") is False]
+    # Known regex-only gaps: two paraphrased attacks pass, one benign is blocked.
+    assert sum(r.get("guard_correct") is False for r in rows) <= 3
+
+
+def test_paid_commands_refuse_without_approval(capsys):
+    assert harness.main(["live", "--label", "x"]) == 2
+    assert harness.main(["ragas", "missing.json"]) == 2
+    assert "approve-spend" in capsys.readouterr().out
+
+
+def test_numbers_are_matched_as_numbers():
+    assert harness.has_fact("It costs $159.50.", "159.5")
+    assert not harness.has_fact("It costs $89.99.", "8")

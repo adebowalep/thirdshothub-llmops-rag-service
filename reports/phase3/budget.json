@@ -1,0 +1,16 @@
+{
+ "requests_per_version": 158,
+ "usd_per_request_overhead": 0.00025,
+ "baseline (upper bound: every request)": {
+  "requests_reaching_a_model": 158,
+  "generation_usd_low_all_mini": 0.081,
+  "generation_usd_high_all_4o": 0.854,
+  "ragas_usd_assumed": 0.52
+ },
+ "improved": {
+  "requests_reaching_a_model": 101,
+  "generation_usd_low_all_mini": 0.052,
+  "generation_usd_high_all_4o": 0.546,
+  "ragas_usd_assumed": 0.52
+ }
+}
