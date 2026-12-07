@@ -110,7 +110,9 @@ Same questions, paired across versions:
 
 - **Faithfulness: a real provenance gap.** A superlative answer attaches only the winning product as
   its source, so nothing in the response shows it is the highest or lowest. The rankings themselves
-  matched the labels (15 of 15 complete), but a reader of the sources cannot check them. Not fixed.
+  matched the labels (15 of 15 complete), but a reader of the sources cannot check them. **Changed after this run:** the response now also
+  carries the compared value of every candidate, best first. The scores above are from before that
+  change, and RAGAS has **not** been re-run, so no improvement is claimed.
 - **Relevancy: most likely the answer style.** Filter answers are a count line and a bare list. This
   explanation has not been tested.
 
