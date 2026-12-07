@@ -1,0 +1,17 @@
+Classify the following customer query as either {% if budget_enabled %}"budget", {% endif %}"simple" or "complex".
+{% if budget_enabled %}
+- **budget**: A single yes/no or single-value lookup that names one specific product (e.g., "How much is X?", "What colour is X?").
+{% endif %}
+- **simple**: A straightforward factual lookup about a single product or attribute (e.g., price, weight, material, availability, care instructions). These can be answered with a direct retrieval from product data.
+
+- **complex**: A query requiring comparison between products, a recommendation based on preferences or use case, multi-step reasoning, or synthesis across multiple product attributes or categories.
+
+## Query
+
+{{ query }}
+
+## Response Format
+
+Respond with a JSON object only, no additional text:
+
+{"classification": {% if budget_enabled %}"budget" or {% endif %}"simple" or "complex", "reasoning": "one-sentence explanation"}
