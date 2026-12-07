@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 264" width="700" height="264" role="img" aria-label="Cross-catalog product recall" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12">
+<rect width="700" height="264" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="600" fill="#191919">Cross-catalog product recall</text>
+<text x="16" y="42" fill="#666666">13 questions. The category filter (simulated) changes nothing.</text>
+<rect x="16" y="53" width="10" height="10" rx="2" fill="#257de0"/>
+<text x="31" y="62" fill="#191919">no filter</text>
+<rect x="109" y="53" width="10" height="10" rx="2" fill="#f47230"/>
+<text x="124" y="62" fill="#191919">category filter</text>
+<text x="180" y="99.0" text-anchor="end" fill="#191919">recall@3</text>
+<rect x="190" y="78" width="290.8" height="16" rx="3" fill="#257de0"><title>recall@3 — no filter: 0.69</title></rect>
+<text x="486.8" y="90" fill="#191919">0.69</text>
+<rect x="190" y="96" width="290.8" height="16" rx="3" fill="#f47230"><title>recall@3 — category filter: 0.69</title></rect>
+<text x="486.8" y="108" fill="#191919">0.69</text>
+<text x="180" y="153.0" text-anchor="end" fill="#191919">recall@5</text>
+<rect x="190" y="132" width="301.5" height="16" rx="3" fill="#257de0"><title>recall@5 — no filter: 0.72</title></rect>
+<text x="497.5" y="144" fill="#191919">0.72</text>
+<rect x="190" y="150" width="301.5" height="16" rx="3" fill="#f47230"><title>recall@5 — category filter: 0.72</title></rect>
+<text x="497.5" y="162" fill="#191919">0.72</text>
+<text x="180" y="207.0" text-anchor="end" fill="#191919">recall@10</text>
+<rect x="190" y="186" width="387.7" height="16" rx="3" fill="#257de0"><title>recall@10 — no filter: 0.92</title></rect>
+<text x="583.7" y="198" fill="#191919">0.92</text>
+<rect x="190" y="204" width="387.7" height="16" rx="3" fill="#f47230"><title>recall@10 — category filter: 0.92</title></rect>
+<text x="583.7" y="216" fill="#191919">0.92</text>
+<line x1="190" y1="72" x2="190" y2="242" stroke="#bbbbbb"/>
+</svg>

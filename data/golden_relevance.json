@@ -1,0 +1,203 @@
+{
+  "labelling_rule": "Products named in the golden reference answer.",
+  "known_gap": "The fiberglass reference omits prod_026 and prod_029, which also have fiberglass layers.",
+  "questions": [
+    {
+      "question": "What is the weight of the Selkirk AMPED S2?",
+      "relevant": [
+        "prod_001"
+      ]
+    },
+    {
+      "question": "How much does the JOOLA Hyperion CFS 16 cost?",
+      "relevant": [
+        "prod_002"
+      ]
+    },
+    {
+      "question": "Which paddle is lighter the Selkirk AMPED S2 or the JOOLA Hyperion CFS 16?",
+      "relevant": [
+        "prod_001",
+        "prod_002"
+      ]
+    },
+    {
+      "question": "What core material does the Engage Pursuit MX use?",
+      "relevant": [
+        "prod_003"
+      ]
+    },
+    {
+      "question": "What is a good paddle for beginners?",
+      "relevant": [
+        "prod_006"
+      ]
+    },
+    {
+      "question": "What shoes do you carry?",
+      "relevant": [
+        "prod_022",
+        "prod_023",
+        "prod_024"
+      ],
+      "exhaustive_over": "shoes"
+    },
+    {
+      "question": "Which paddles have a fiberglass face?",
+      "relevant": [
+        "prod_001",
+        "prod_003",
+        "prod_006"
+      ],
+      "exhaustive_over": "paddles"
+    },
+    {
+      "question": "How do I clean my paddle?",
+      "relevant": [
+        "prod_001",
+        "prod_002"
+      ]
+    },
+    {
+      "question": "What is the difference between indoor and outdoor balls?",
+      "relevant": [
+        "prod_008",
+        "prod_009"
+      ]
+    },
+    {
+      "question": "How much does the Franklin Sling Bag cost?",
+      "relevant": [
+        "prod_013"
+      ]
+    },
+    {
+      "question": "What is the most expensive paddle you sell?",
+      "relevant": [
+        "prod_007"
+      ],
+      "exhaustive_over": "paddles"
+    },
+    {
+      "question": "How many paddles can the JOOLA Tour Elite Pro Duffel hold?",
+      "relevant": [
+        "prod_014"
+      ]
+    },
+    {
+      "question": "What is the grip size of the Franklin Ben Johns Signature paddle?",
+      "relevant": [
+        "prod_004"
+      ]
+    },
+    {
+      "question": "What material are the Engage Court Shorts made of?",
+      "relevant": [
+        "prod_018"
+      ]
+    },
+    {
+      "question": "How long does the Gamma Supreme Overgrip last?",
+      "relevant": [
+        "prod_019"
+      ]
+    },
+    {
+      "question": "What sizes does the Lija Rally Skort come in?",
+      "relevant": [
+        "prod_016"
+      ]
+    },
+    {
+      "question": "Which bag has the most compartments?",
+      "relevant": [
+        "prod_014"
+      ],
+      "exhaustive_over": "bags"
+    },
+    {
+      "question": "What is the Franklin X-40 used for?",
+      "relevant": [
+        "prod_008"
+      ]
+    },
+    {
+      "question": "How quickly does the PBPro Portable Net System set up?",
+      "relevant": [
+        "prod_021"
+      ]
+    },
+    {
+      "question": "What paddle would you recommend for someone who plays singles?",
+      "relevant": [
+        "prod_004"
+      ]
+    },
+    {
+      "question": "What cushioning technology do the ASICS Gel-Renma shoes use?",
+      "relevant": [
+        "prod_024"
+      ]
+    },
+    {
+      "question": "Compare the Selkirk Team Backpack and Franklin Sling Bag.",
+      "relevant": [
+        "prod_012",
+        "prod_013"
+      ]
+    },
+    {
+      "question": "What is the lightest shoe you carry?",
+      "relevant": [
+        "prod_023"
+      ],
+      "exhaustive_over": "shoes"
+    },
+    {
+      "question": "Does the Lija Rally Skort have sun protection?",
+      "relevant": [
+        "prod_016"
+      ]
+    },
+    {
+      "question": "How much lead tape do I need to add per strip for the Tourna Lead Tape?",
+      "relevant": [
+        "prod_020"
+      ]
+    },
+    {
+      "question": "What color options does the HEAD Performance Visor come in?",
+      "relevant": [
+        "prod_017"
+      ]
+    },
+    {
+      "question": "Which paddle has the widest body?",
+      "relevant": [
+        "prod_003"
+      ],
+      "exhaustive_over": "paddles"
+    },
+    {
+      "question": "How many balls come in the Dura Fast 40 pack?",
+      "relevant": [
+        "prod_010"
+      ]
+    },
+    {
+      "question": "What is the cheapest product you sell?",
+      "relevant": [
+        "prod_020"
+      ],
+      "exhaustive_over": "*"
+    },
+    {
+      "question": "What paddle features are best for spin?",
+      "relevant": [
+        "prod_002",
+        "prod_004",
+        "prod_005"
+      ]
+    }
+  ]
+}

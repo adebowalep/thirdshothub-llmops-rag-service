@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 390" width="700" height="390" role="img" aria-label="RAGAS means by retrieval depth" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12">
+<rect width="700" height="390" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="600" fill="#191919">RAGAS means by retrieval depth</text>
+<text x="16" y="42" fill="#666666">One run per setting. Differences this small are within noise.</text>
+<rect x="16" y="53" width="10" height="10" rx="2" fill="#257de0"/>
+<text x="31" y="62" fill="#191919">top_k=3</text>
+<rect x="95" y="53" width="10" height="10" rx="2" fill="#f47230"/>
+<text x="110" y="62" fill="#191919">top_k=5</text>
+<rect x="174" y="53" width="10" height="10" rx="2" fill="#00b894"/>
+<text x="189" y="62" fill="#191919">top_k=10</text>
+<text x="180" y="108.0" text-anchor="end" fill="#191919">faithfulness</text>
+<rect x="190" y="78" width="376.2" height="16" rx="3" fill="#257de0"><title>faithfulness — top_k=3: 0.90</title></rect>
+<text x="572.2" y="90" fill="#191919">0.90</text>
+<rect x="190" y="96" width="355.8" height="16" rx="3" fill="#f47230"><title>faithfulness — top_k=5: 0.85</title></rect>
+<text x="551.8" y="108" fill="#191919">0.85</text>
+<rect x="190" y="114" width="365.4" height="16" rx="3" fill="#00b894"><title>faithfulness — top_k=10: 0.87</title></rect>
+<text x="561.4" y="126" fill="#191919">0.87</text>
+<text x="180" y="180.0" text-anchor="end" fill="#191919">answer_relevancy</text>
+<rect x="190" y="150" width="350.1" height="16" rx="3" fill="#257de0"><title>answer_relevancy — top_k=3: 0.83</title></rect>
+<text x="546.1" y="162" fill="#191919">0.83</text>
+<rect x="190" y="168" width="363.0" height="16" rx="3" fill="#f47230"><title>answer_relevancy — top_k=5: 0.86</title></rect>
+<text x="559.0" y="180" fill="#191919">0.86</text>
+<rect x="190" y="186" width="353.2" height="16" rx="3" fill="#00b894"><title>answer_relevancy — top_k=10: 0.84</title></rect>
+<text x="549.2" y="198" fill="#191919">0.84</text>
+<text x="180" y="252.0" text-anchor="end" fill="#191919">context_recall</text>
+<rect x="190" y="222" width="359.3" height="16" rx="3" fill="#257de0"><title>context_recall — top_k=3: 0.86</title></rect>
+<text x="555.3" y="234" fill="#191919">0.86</text>
+<rect x="190" y="240" width="359.3" height="16" rx="3" fill="#f47230"><title>context_recall — top_k=5: 0.86</title></rect>
+<text x="555.3" y="252" fill="#191919">0.86</text>
+<rect x="190" y="258" width="387.3" height="16" rx="3" fill="#00b894"><title>context_recall — top_k=10: 0.92</title></rect>
+<text x="583.3" y="270" fill="#191919">0.92</text>
+<text x="180" y="324.0" text-anchor="end" fill="#191919">context_precision</text>
+<rect x="190" y="294" width="312.7" height="16" rx="3" fill="#257de0"><title>context_precision — top_k=3: 0.74</title></rect>
+<text x="508.7" y="306" fill="#191919">0.74</text>
+<rect x="190" y="312" width="301.5" height="16" rx="3" fill="#f47230"><title>context_precision — top_k=5: 0.72</title></rect>
+<text x="497.5" y="324" fill="#191919">0.72</text>
+<rect x="190" y="330" width="300.9" height="16" rx="3" fill="#00b894"><title>context_precision — top_k=10: 0.72</title></rect>
+<text x="496.9" y="342" fill="#191919">0.72</text>
+<line x1="190" y1="72" x2="190" y2="368" stroke="#bbbbbb"/>
+</svg>
