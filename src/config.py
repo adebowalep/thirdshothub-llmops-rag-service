@@ -66,6 +66,25 @@ class Settings(BaseSettings):
     # Application
     cost_log_path: str = "data/cost_log.jsonl"
 
+    # Catalog. The manifest is written by ingestion; until it exists the
+    # committed directory is the catalog.
+    catalog_dir: str = "data/products"
+    catalog_manifest_path: str = "data/catalog_manifest.json"
+    # Answer list, filter, superlative and numeric comparison questions exactly
+    # from the catalog, with no model call.
+    structured_answers: bool = True
+    # Append catalog values for requested attributes the model left out.
+    completeness_check: bool = True
+
+    # Service controls. With no API keys, only direct local requests are served.
+    api_keys: str = ""
+    allow_unauthenticated: bool = False
+    rate_limit_per_minute: int = 120
+    max_request_bytes: int = 16384
+    daily_cost_limit_usd: float = 1.0
+    # Upper bound on generated tokens per answer; 0 leaves the provider default.
+    max_completion_tokens: int = 0
+
     # Reliability
     # Per-request timeout for OpenAI calls (the SDK default is 10 minutes).
     openai_timeout_s: float = 60.0

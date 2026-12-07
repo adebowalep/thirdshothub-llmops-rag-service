@@ -19,6 +19,8 @@ below stand in for whatever ``init_tracing`` reaches for.
 import sys
 from unittest.mock import MagicMock
 
+import pytest
+
 # Pre-populate sys.modules with fake Phoenix + OpenInference modules so
 # any ``import phoenix`` / ``from phoenix.otel import register`` inside
 # the codebase resolves to a mock without ever loading the real package.
@@ -74,3 +76,19 @@ llm_guard.output_scanners.BanTopics = MagicMock(return_value=_bantopics_mock)
 _factuality_mock = MagicMock()
 _factuality_mock.scan = MagicMock(side_effect=_clean_scan_output)
 llm_guard.output_scanners.FactualConsistency = MagicMock(return_value=_factuality_mock)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_runtime_files(tmp_path, monkeypatch):
+    """No test reads or writes the developer's runtime files."""
+    from src.config import settings
+
+    monkeypatch.setattr(settings, "catalog_manifest_path", str(tmp_path / "catalog_manifest.json"))
+    monkeypatch.setattr(settings, "cost_log_path", str(tmp_path / "cost_log.jsonl"))
+    # Tests set these explicitly when they exercise them.
+    monkeypatch.setattr(settings, "api_keys", "")
+    monkeypatch.setattr(settings, "allow_unauthenticated", False)
+
+    from src.gateway.controls import rate_limiter
+
+    rate_limiter.reset()
