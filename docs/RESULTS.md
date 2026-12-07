@@ -15,7 +15,9 @@ Everything here was captured on 2026-12-07 in the course workspace **before** th
 
 The last column re-ran the same setting: 30/30 questions received identical contexts, so the differences between the two columns are generation and judge noise.
 
-![Quality by question type](assets/eval_by_question_type.svg)
+![Bar chart: RAGAS scores are lower on cross-catalog than single-product questions](assets/eval_by_question_type.svg)
+
+*Source: [eval_results.json](../reports/eval_results.json).*
 
 ## Retrieval depth (top_k)
 
@@ -33,9 +35,11 @@ Paired bootstrap of the per-question composite difference:
 
 No composite difference is distinguishable from zero on this set. top_k=3 is preferred on cost, not on demonstrated quality.
 
-![Retrieval depth](assets/topk_metrics.svg)
+![Bar chart: RAGAS scores are similar at top_k 3, 5 and 10](assets/topk_metrics.svg)
 
-![Context size](assets/topk_context.svg)
+![Bar chart: retrieved context grows with top_k](assets/topk_context.svg)
+
+*Source: [topk_results.json](../reports/topk_results.json).*
 
 ## Product retrieval (deterministic, from recorded embedding rankings)
 
@@ -52,7 +56,9 @@ Recall of the products named in each reference answer (`data/golden_relevance.js
 
 **Negative result.** Restricting results to the category named in the question (24 of 30 questions) changes no recall figure, so it was not adopted. The misses are within a category (the right paddle ranks low among paddles). This was simulated by filtering the recorded top 10.
 
-![Retrieval recall](assets/retrieval_recall.svg)
+![Bar chart: a category filter leaves cross-catalog recall unchanged](assets/retrieval_recall.svg)
+
+*Sources: [topk_results.json](../reports/topk_results.json) and [golden_relevance.json](../data/golden_relevance.json).*
 
 ### Questions that need a whole category
 
@@ -86,7 +92,9 @@ With 13+ paddles and 38 products, top-5 retrieval cannot see every candidate. Co
 - The scripted mix was 22 simple and 8 complex questions; savings depend on that mix.
 - Later snapshots of the same log: the dashboard screenshot shows 132 calls, the full log 159.
 
-![Cost by call type](assets/cost_by_call_type.svg)
+![Bar chart: gpt-4o answers account for most estimated spend](assets/cost_by_call_type.svg)
+
+*Source: [cost_log_full.jsonl](../evidence/cost_log_full.jsonl).*
 
 ## Streaming latency (three questions, one trial each, gpt-4o)
 
