@@ -171,6 +171,8 @@ def check_evidence() -> None:
         ok = re.search(r"Automated: \d+ passed, 0 failed", verify.read_text())
         report("PASS" if ok else "FAIL", "make verify: 0 failed")
     log = ROOT / "data/cost_log.jsonl"
+    if not log.exists():  # fresh clone: use the committed snapshot
+        log = ROOT / "evidence/cost_log_full.jsonl"
     count = len([l for l in log.read_text().splitlines() if l.strip()]) if log.exists() else 0
     report("PASS" if count >= 50 else "PENDING", f"cost log entries: {count} (need 50)")
 
