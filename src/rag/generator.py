@@ -50,6 +50,12 @@ def render_system_prompt(sources: list[Source]) -> str:
     return template.render(contexts=contexts)
 
 
+def completion_limit() -> dict:
+    """Optional cap on generated tokens, which bounds the cost of one answer."""
+    limit = settings.max_completion_tokens
+    return {"max_completion_tokens": limit} if limit > 0 else {}
+
+
 def generate(
     question: str, sources: list[Source], model: str
 ) -> tuple[str, TokenUsage, float]:
@@ -61,6 +67,7 @@ def generate(
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": question},
         ],
+        **completion_limit(),
     )
     answer = response.choices[0].message.content or ""
     usage = TokenUsage(

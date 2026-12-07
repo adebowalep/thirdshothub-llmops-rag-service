@@ -3,7 +3,7 @@
 from src.config import settings
 from src.models import QueryResponse
 from src.rag.generator import generate
-from src.rag.retriever import retrieve
+from src.rag.retriever import confidence_of, retrieve
 from src.spans import span
 
 
@@ -19,9 +19,7 @@ def run_pipeline(
         answer, usage, cost = generate(question, sources, chosen_model)
         current.set_attribute("llm.token_count.prompt", usage.prompt_tokens)
         current.set_attribute("llm.token_count.completion", usage.completion_tokens)
-    confidence = (
-        sum(s.similarity_score for s in sources) / len(sources) if sources else 0.0
-    )
+    confidence = confidence_of(sources)
     return QueryResponse(
         answer=answer,
         sources=sources,
