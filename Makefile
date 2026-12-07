@@ -138,3 +138,17 @@ ttft: ## Stand-out: blocking vs streaming time-to-first-token
 
 cost-projection: ## Stand-out: project observed cost to 10,000 queries/day
 	uv run python scripts/cost_projection.py
+
+.PHONY: lint results check-links guard-benchmark
+
+lint: ## Syntax and pyflakes checks (same version as CI)
+	uvx ruff==0.17.6 check .
+
+results: ## Rebuild docs/RESULTS.md and charts from committed evidence (no API)
+	uv run python scripts/analyze_evidence.py
+
+check-links: ## Verify relative links in Markdown files
+	uv run python scripts/check_links.py
+
+guard-benchmark: ## Show what the regex injection layer catches and misses
+	uv run python scripts/guard_regex_benchmark.py

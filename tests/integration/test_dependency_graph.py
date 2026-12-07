@@ -24,6 +24,7 @@ RANK: dict[str, int] = {
     "models": 0,
     "pricing": 0,
     "spans": 0,
+    "metrics": 0,
     "vectordb": 2,
     "rag": 3,
     "tracing": 4,

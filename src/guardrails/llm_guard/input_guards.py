@@ -35,6 +35,7 @@ text — PII in a product FAQ is almost always accidental.
 """
 
 import re as _re
+import threading as _threading
 
 # Workaround for llm-guard upstream bug
 # (https://github.com/protectai/llm-guard/issues/337):
@@ -68,6 +69,11 @@ from src.guardrails.input_guards import (
     detect_prompt_injection as _regex_detect_prompt_injection,
 )
 
+# Routes run in a thread pool; the local models and the vault are shared, so
+# scans are serialised.
+_scan_lock = _threading.Lock()
+_REGEX_PLACEHOLDER = _re.compile(r"\[REDACTED_(?:IBAN|IP|EMAIL|PHONE|SSN|CARD)\]")
+
 _injection_scanner = PromptInjection()
 _pii_vault = Vault()
 # llm-guard's Anonymize defaults to Isotonic/deberta-v3-base_finetuned_ai4privacy_v2,
@@ -88,10 +94,51 @@ def detect_prompt_injection(text: str) -> str | None:
     """
     if reason := _regex_detect_prompt_injection(text):
         return reason
-    _sanitized, is_valid, risk_score = _injection_scanner.scan(text)
+    with _scan_lock:
+        _sanitized, is_valid, risk_score = _injection_scanner.scan(text)
     if not is_valid:
         return f"prompt_injection: risk_score={risk_score:.3f}"
     return None
+
+
+def _clear_vault() -> None:
+    """Drop the originals Anonymize stored; this service never de-anonymises.
+
+    Without this the shared vault keeps every raw name and address it has seen
+    for as long as the process runs.
+    """
+    for item in list(getattr(_pii_vault, "get", list)()):
+        _pii_vault.remove(item)
+
+
+def _scan_around_placeholders(text: str) -> tuple[str, bool]:
+    """Run the NER scanner without letting it rewrite regex placeholders.
+
+    Given "[REDACTED_IBAN]" the model has tagged part of the placeholder as a
+    person. Placeholders are swapped for punctuation markers first. If a marker
+    does not survive, each stretch of text between them is scanned separately.
+    """
+    placeholders = _REGEX_PLACEHOLDER.findall(text)
+    markers = [f"\u27ea{i}\u27eb" for i in range(len(placeholders))]
+    masked = text
+    for placeholder, marker in zip(placeholders, markers):
+        masked = masked.replace(placeholder, marker, 1)
+
+    sanitized, is_valid, _risk = _anonymize_scanner.scan(masked)
+    for placeholder, marker in zip(placeholders, markers):
+        sanitized = sanitized.replace(marker, placeholder)
+    if is_valid or all(sanitized.count(p) >= placeholders.count(p) for p in placeholders):
+        return sanitized, is_valid
+
+    pieces, valid = [], True
+    for index, segment in enumerate(_REGEX_PLACEHOLDER.split(text)):
+        if segment.strip():
+            segment, segment_valid, _risk = _anonymize_scanner.scan(segment)
+            valid = valid and segment_valid
+        pieces.append(segment)
+        if index < len(placeholders):
+            pieces.append(placeholders[index])
+    return "".join(pieces), valid
 
 
 def detect_pii(text: str) -> tuple[str, list[str]]:
@@ -116,7 +163,11 @@ def detect_pii(text: str) -> tuple[str, list[str]]:
     # Presidio layer: NER on the cleaned text. Anything regex already
     # replaced with `[REDACTED_*]` looks like a token to Presidio and
     # won't double-tag.
-    after_presidio, is_valid, _risk_score = _anonymize_scanner.scan(sanitized)
+    with _scan_lock:
+        try:
+            after_presidio, is_valid = _scan_around_placeholders(sanitized)
+        finally:
+            _clear_vault()
     presidio_kinds: list[str] = []
     if not is_valid:
         # Presidio placeholders look like `[REDACTED_EMAIL_ADDRESS_1]`.

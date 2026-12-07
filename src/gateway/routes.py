@@ -15,11 +15,13 @@ and for module-by-module exploration in the curriculum.
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from src import metrics
 from src.cache.semantic import lookup as cache_lookup
 from src.cache.semantic import store as cache_store
 from src.gateway.router import route_query
 from src.guardrails.llm_guard.input_guards import detect_pii, detect_prompt_injection
 from src.guardrails.llm_judge.output_guards import check_hallucination, is_off_topic
+from src.guardrails.redaction import redact_response, redact_text
 from src.guardrails.wrapper import (
     SAFE_BLOCKED_MESSAGE,
     SAFE_FILTERED_MESSAGE,
@@ -45,18 +47,23 @@ class QueryRequest(BaseModel):
     top_k: int = Field(5, ge=1, le=20)
 
 
-def _annotate_pii(response: QueryResponse, pii_found: list[str]) -> QueryResponse:
+def _annotate_pii(
+    response: QueryResponse, pii_found: list[str], output_pii: list[str] = []
+) -> QueryResponse:
     """Tag a non-blocked response with which PII categories were redacted.
 
-    The response itself is unchanged; only ``blocked_by`` becomes a
-    descriptive marker (``pii_redacted: email,phone``) so callers can
-    surface a notice without having to re-scan the answer.
+    Only ``blocked_by`` changes: ``pii_redacted`` refers to the question and
+    ``output_pii_redacted`` to the answer or source text.
     """
-    if not pii_found:
+    notes = []
+    if pii_found:
+        notes.append(f"pii_redacted: {','.join(pii_found)}")
+    if output_pii:
+        metrics.increment("output_pii_redactions")
+        notes.append(f"output_pii_redacted: {','.join(output_pii)}")
+    if not notes:
         return response
-    return response.model_copy(
-        update={"blocked_by": f"pii_redacted: {','.join(pii_found)}"}
-    )
+    return response.model_copy(update={"blocked_by": "; ".join(notes)})
 
 
 def _traced(response: QueryResponse) -> QueryResponse:
@@ -72,7 +79,7 @@ def _traced(response: QueryResponse) -> QueryResponse:
 
 
 @router.post("/query", response_model=QueryResponse)
-async def query(request: QueryRequest) -> QueryResponse:
+def query(request: QueryRequest) -> QueryResponse:
     """Run the full guarded + cached + traced FAQ pipeline.
 
     The handler intentionally inlines the layer composition rather than
@@ -91,13 +98,20 @@ async def query(request: QueryRequest) -> QueryResponse:
     5. ``check_hallucination`` and ``is_off_topic`` — output guards that
        block answers citing nonexistent products or veering off-topic.
        A flagged response is **not** cached.
-    6. ``cache_store`` — persist the (cleaned-question, response) pair
+    6. ``redact_response`` — structural PII is removed from the answer and
+       source text before they are cached or returned.
+    7. ``cache_store`` — persist the (cleaned-question, response) pair
        only after the output guards pass.
 
     Standalone wrappers (``guarded_route_query`` in ``src.guardrails`` and
     ``cached_route_query`` in ``src.cache``) compose the same pieces in
     isolation; they remain for tests and module-by-module exploration.
+
+    Declared with ``def`` so FastAPI runs it in a worker thread: every stage
+    makes blocking calls, which in an ``async def`` handler would stall all
+    other requests, including ``/health``.
     """
+    metrics.increment("query_requests")
     # One root span per request so guard, cache, classification, retrieval,
     # generation and output-check stages land in the same trace. The raw
     # question is never attached: only the PII-redacted text is.
@@ -105,6 +119,7 @@ async def query(request: QueryRequest) -> QueryResponse:
         with span("input_guard.injection"):
             reason = detect_prompt_injection(request.question)
         if reason:
+            metrics.increment("input_blocked")
             return _traced(_safe_response(SAFE_BLOCKED_MESSAGE, blocked_by=reason))
         with span("input_guard.pii"):
             cleaned, pii_found = detect_pii(request.question)
@@ -114,7 +129,9 @@ async def query(request: QueryRequest) -> QueryResponse:
             cached = cache_lookup(cleaned)
             current.set_attribute("cache.hit", cached is not None)
         if cached:
-            return _annotate_pii(_traced(cached), pii_found)
+            metrics.increment("cache_hits")
+            safe, output_pii = redact_response(cached)
+            return _annotate_pii(_traced(safe), pii_found, output_pii)
 
         response = route_query(cleaned, top_k=request.top_k)
 
@@ -124,11 +141,15 @@ async def query(request: QueryRequest) -> QueryResponse:
             with span("output_guard.off_topic"):
                 reason = is_off_topic(response.answer)
         if reason:
+            metrics.increment("output_blocked")
+            # A judge reason can quote the answer, so redact it too.
+            reason, _ = redact_text(reason)
             return _traced(_safe_response(SAFE_FILTERED_MESSAGE, blocked_by=reason))
 
+        response, output_pii = redact_response(response)
         with span("cache.store"):
             cache_store(cleaned, response)
-        return _annotate_pii(response, pii_found)
+        return _annotate_pii(response, pii_found, output_pii)
 
 
 @router.get("/health")
@@ -140,3 +161,9 @@ async def health() -> dict:
     the cost log and Phoenix traces, not at this seam.
     """
     return {"status": "ok"}
+
+
+@router.get("/metrics")
+def service_metrics() -> dict:
+    """Process-local counters (no request content). Unauthenticated."""
+    return {"counters": metrics.snapshot()}

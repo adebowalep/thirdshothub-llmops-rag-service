@@ -11,6 +11,8 @@ Both scanners follow LLM Guard's output signature:
     scan(prompt: str, output: str) -> (sanitized_output, is_valid: bool, risk_score: float)
 """
 
+import threading
+
 from llm_guard.output_scanners import BanTopics, FactualConsistency
 
 from src.config import settings
@@ -31,6 +33,7 @@ _BANNED_TOPICS: list[str] = [
 ]
 
 _topic_scanner = BanTopics(topics=_BANNED_TOPICS)
+_topic_lock = threading.Lock()
 # minimum_score is the entailment-probability bar an answer must clear vs. the
 # concatenated retrieved context. Configurable via
 # GUARDRAILS_FACTUALITY_MIN_SCORE (default 0.3, vs LLM Guard's upstream
@@ -71,7 +74,8 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
 
 def is_off_topic(answer: str) -> str | None:
     """Return a reason if the answer is about one of the banned topics."""
-    _sanitized, is_valid, risk_score = _topic_scanner.scan("", answer)
+    with _topic_lock:
+        _sanitized, is_valid, risk_score = _topic_scanner.scan("", answer)
     if not is_valid:
         return f"off_topic: BanTopics flagged answer (risk={risk_score:.3f})"
     return None

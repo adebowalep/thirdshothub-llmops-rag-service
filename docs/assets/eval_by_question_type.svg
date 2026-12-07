@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 318" width="700" height="318" role="img" aria-label="RAGAS means by question type" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12">
+<rect width="700" height="318" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="600" fill="#191919">RAGAS means by question type</text>
+<text x="16" y="42" fill="#666666">One run, 30 questions, top_k=5. Source: reports/eval_results.json</text>
+<rect x="16" y="53" width="10" height="10" rx="2" fill="#257de0"/>
+<text x="31" y="62" fill="#191919">single-product (n=17)</text>
+<rect x="193" y="53" width="10" height="10" rx="2" fill="#f47230"/>
+<text x="208" y="62" fill="#191919">cross-catalog (n=13)</text>
+<text x="180" y="99.0" text-anchor="end" fill="#191919">faithfulness</text>
+<rect x="190" y="78" width="390.4" height="16" rx="3" fill="#257de0"><title>faithfulness — single-product (n=17): 0.93</title></rect>
+<text x="586.4" y="90" fill="#191919">0.93</text>
+<rect x="190" y="96" width="332.8" height="16" rx="3" fill="#f47230"><title>faithfulness — cross-catalog (n=13): 0.79</title></rect>
+<text x="528.8" y="108" fill="#191919">0.79</text>
+<text x="180" y="153.0" text-anchor="end" fill="#191919">answer_relevancy</text>
+<rect x="190" y="132" width="393.4" height="16" rx="3" fill="#257de0"><title>answer_relevancy — single-product (n=17): 0.94</title></rect>
+<text x="589.4" y="144" fill="#191919">0.94</text>
+<rect x="190" y="150" width="308.1" height="16" rx="3" fill="#f47230"><title>answer_relevancy — cross-catalog (n=13): 0.73</title></rect>
+<text x="504.1" y="162" fill="#191919">0.73</text>
+<text x="180" y="207.0" text-anchor="end" fill="#191919">context_recall</text>
+<rect x="190" y="186" width="411.8" height="16" rx="3" fill="#257de0"><title>context_recall — single-product (n=17): 0.98</title></rect>
+<text x="607.8" y="198" fill="#191919">0.98</text>
+<rect x="190" y="204" width="301.5" height="16" rx="3" fill="#f47230"><title>context_recall — cross-catalog (n=13): 0.72</title></rect>
+<text x="497.5" y="216" fill="#191919">0.72</text>
+<text x="180" y="261.0" text-anchor="end" fill="#191919">context_precision</text>
+<rect x="190" y="240" width="412.6" height="16" rx="3" fill="#257de0"><title>context_precision — single-product (n=17): 0.98</title></rect>
+<text x="608.6" y="252" fill="#191919">0.98</text>
+<rect x="190" y="258" width="156.2" height="16" rx="3" fill="#f47230"><title>context_precision — cross-catalog (n=13): 0.37</title></rect>
+<text x="352.2" y="270" fill="#191919">0.37</text>
+<line x1="190" y1="72" x2="190" y2="296" stroke="#bbbbbb"/>
+</svg>

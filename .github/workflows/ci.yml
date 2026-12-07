@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # Lint, links and evidence consistency need no project dependencies.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pipx run ruff==0.17.6 check .
+      - run: python scripts/check_links.py
+      - run: python scripts/guard_regex_benchmark.py
+      - name: Published results match the raw evidence
+        run: |
+          python scripts/analyze_evidence.py
+          git diff --exit-code -- docs/RESULTS.md docs/assets
+
+  tests:
+    # Unit, API-contract and security tests. External SDK clients and model
+    # loading are mocked in tests/conftest.py: no key, no paid calls.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENAI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - name: Security regression tests
+        run: uv run pytest tests/security tests/capstone/test_guardrail_additions.py -q
+      - name: API contract tests
+        run: uv run pytest tests/integration tests/gateway tests/optimization -q

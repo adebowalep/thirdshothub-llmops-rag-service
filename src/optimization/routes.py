@@ -8,29 +8,45 @@ way it mounts the cost dashboard — that's the documented exception.
 
 Input guards run before the stream is opened: prompt-injection blocks
 return a single ``data:`` event with ``blocked_by`` set, and PII in the
-question is redacted before retrieval and generation. The hallucination
-judge runs once the stream completes and is advisory only: it sets
-``blocked_by`` on the final event but cannot retract tokens already sent.
+question is redacted before retrieval and generation. Structural PII is
+redacted from tokens as they are released.
+
+By default the hallucination judge runs once the stream completes and is
+advisory only: it sets ``blocked_by`` on the final event but cannot retract
+tokens already sent. With ``STREAM_BUFFER_UNTIL_CHECKED=true`` nothing is
+sent until the same output checks as ``/query`` pass, which gives up the
+time-to-first-token benefit.
 """
 
 import json
+import logging
 from typing import Iterator
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from src import metrics
+from src.config import settings
 from src.cost.tracker import log_request
 from src.gateway.classifier import classify
 from src.gateway.router import select_model
 from src.guardrails.llm_guard.input_guards import detect_pii, detect_prompt_injection
-from src.guardrails.llm_judge.output_guards import check_hallucination
-from src.guardrails.wrapper import SAFE_BLOCKED_MESSAGE, _safe_response
+from src.guardrails.llm_judge.output_guards import check_hallucination, is_off_topic
+from src.guardrails.redaction import StreamRedactor, redact_response, redact_text
+from src.guardrails.wrapper import (
+    SAFE_BLOCKED_MESSAGE,
+    SAFE_FILTERED_MESSAGE,
+    _safe_response,
+)
 from src.models import QueryResponse
 from src.optimization.streaming import stream_completion
 from src.rag.retriever import retrieve
 
 router = APIRouter()
+LOGGER = logging.getLogger(__name__)
+
+STREAM_ERROR_MESSAGE = "The answer could not be generated. Please try again."
 
 
 class StreamQueryRequest(BaseModel):
@@ -62,7 +78,19 @@ def _blocked_stream(blocked: QueryResponse) -> Iterator[str]:
 
 
 def _stream(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
-    """Generator that yields SSE-formatted events for one query."""
+    """Yield SSE events for one query, ending in ``done`` or ``error``."""
+    try:
+        yield from _answer_events(question, top_k, pii_found)
+    except Exception:
+        # The 200 status is already sent, so report the failure in-band and
+        # keep internal details out of the client.
+        LOGGER.exception("Streaming request failed")
+        metrics.increment("stream_errors")
+        yield _sse_event({"type": "error", "message": STREAM_ERROR_MESSAGE})
+
+
+def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
+    buffered = settings.stream_buffer_until_checked
     query_type = classify(question)
     model = select_model(query_type)
     sources = retrieve(question, top_k=top_k)
@@ -70,6 +98,8 @@ def _stream(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
         sum(s.similarity_score for s in sources) / len(sources) if sources else 0.0
     )
 
+    redactor = StreamRedactor()
+    held: list[str] = []
     answer = ""
     usage = None
     cost = 0.0
@@ -78,35 +108,62 @@ def _stream(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
         if isinstance(piece, tuple):
             answer, usage, cost = piece
             break
-        yield _sse_event({"type": "token", "content": piece})
+        if safe := redactor.feed(piece):
+            if buffered:
+                held.append(safe)
+            else:
+                yield _sse_event({"type": "token", "content": safe})
+    if tail := redactor.flush():
+        if buffered:
+            held.append(tail)
+        else:
+            yield _sse_event({"type": "token", "content": tail})
 
-    # Tokens are already on the wire, so this cannot block. It flags an
-    # unsupported answer in the final event for the client to act on.
-    flag = check_hallucination(answer, sources)
-    pii_note = f"pii_redacted: {','.join(pii_found)}" if pii_found else None
-
-    response = QueryResponse(
-        answer=answer,
-        sources=sources,
-        confidence=confidence,
-        model=model,
-        tokens=usage,
-        cost_usd=cost,
-        blocked_by=flag or pii_note,
-    )
     log_request(model, usage, cost, query_type)
+
+    flag = check_hallucination(answer, sources)
+    if buffered and not flag:
+        flag = is_off_topic(answer)
+    if flag:
+        metrics.increment("stream_answers_flagged")
+        flag, _ = redact_text(flag)
+
+    response, output_pii = redact_response(
+        QueryResponse(
+            answer=answer,
+            sources=sources,
+            confidence=confidence,
+            model=model,
+            tokens=usage,
+            cost_usd=cost,
+        )
+    )
+    if buffered and flag:
+        response = _safe_response(SAFE_FILTERED_MESSAGE, blocked_by=flag)
+    else:
+        for token in held:
+            yield _sse_event({"type": "token", "content": token})
+        notes = [flag] if flag else []
+        if pii_found:
+            notes.append(f"pii_redacted: {','.join(pii_found)}")
+        if output_pii:
+            metrics.increment("output_pii_redactions")
+            notes.append(f"output_pii_redacted: {','.join(output_pii)}")
+        response = response.model_copy(update={"blocked_by": "; ".join(notes) or None})
     yield _sse_event({"type": "done", "response": json.loads(response.model_dump_json())})
 
 
 @router.post("/query/stream")
-async def query_stream(request: StreamQueryRequest) -> StreamingResponse:
+def query_stream(request: StreamQueryRequest) -> StreamingResponse:
     """Stream a FAQ answer token-by-token via Server-Sent Events.
 
     Input guards run before any token is emitted (injection short-circuits
-    to a single ``done`` event; PII is redacted in-place). The output
-    check is post-hoc and advisory (see the module docstring).
+    to a single ``done`` event; PII is redacted in-place). See the module
+    docstring for what the output checks can and cannot do.
     """
+    metrics.increment("stream_requests")
     if reason := detect_prompt_injection(request.question):
+        metrics.increment("input_blocked")
         blocked = _safe_response(SAFE_BLOCKED_MESSAGE, blocked_by=reason)
         return StreamingResponse(
             _blocked_stream(blocked),
