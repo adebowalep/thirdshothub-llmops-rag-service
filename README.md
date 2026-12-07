@@ -1,32 +1,58 @@
-# ThirdShotHub: a RAG FAQ service with routing, guardrails, evaluation and cost tracking
+# ThirdShotHub — Production-Style RAG & LLMOps Platform
 
-A FastAPI service that answers product questions for ThirdShotHub, a **fictional** pickleball
-retailer, from its catalog. Around the retrieval-augmented pipeline it adds the parts that decide
-whether an LLM feature can be operated: model routing, input and output checks, a semantic cache,
-live ingestion, tracing, cost accounting and offline-checkable evaluation.
+**A product Q&A service for a fictional e-commerce store, with retrieval-augmented generation,
+cost-aware model routing, scripted RAGAS evaluation, layered safety checks, semantic caching and
+stage-level tracing.**
 
-Built on a Udacity course starter ([what was provided and what was added](docs/ATTRIBUTION.md)).
-It is a portfolio project that has been run in a course workspace, **not a production deployment**.
+[![Python 3.11](https://img.shields.io/badge/Python_3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)](https://docs.pydantic.dev)
+[![OpenAI API](https://img.shields.io/badge/OpenAI_API-412991?style=for-the-badge)](https://platform.openai.com/docs)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-5B4FE9?style=for-the-badge)](https://docs.trychroma.com)
+[![Hugging Face](https://img.shields.io/badge/Hugging_Face-B8860B?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co)
 
-**Python 3.11 · FastAPI · Chroma · OpenAI-compatible API · RAGAS · LLM Guard · Arize Phoenix · uv · pytest**
+[![RAGAS](https://img.shields.io/badge/RAGAS-2F6F4E?style=for-the-badge)](https://docs.ragas.io)
+[![Arize Phoenix](https://img.shields.io/badge/Arize_Phoenix-C2410C?style=for-the-badge)](https://arize.com/docs/phoenix)
+[![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-425CC7?style=for-the-badge&logo=opentelemetry&logoColor=white)](https://opentelemetry.io)
+[![LLM Guard](https://img.shields.io/badge/LLM_Guard-374151?style=for-the-badge)](https://protectai.github.io/llm-guard/)
+[![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org)
+[![uv](https://img.shields.io/badge/uv-5C2D91?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 
-## The problem
+[![CI](https://github.com/adebowalep/thirdshothub-llmops-rag-service/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/adebowalep/thirdshothub-llmops-rag-service/actions/workflows/ci.yml)
 
-A static FAQ page cannot answer "how heavy is this paddle?" across a changing catalog. A plain LLM
-call can, but may invent specifications, costs the same for trivial and hard questions, and gives
-no way to tell whether a change made answers worse.
+## Overview
 
-## What the evidence shows
+Customers ask ThirdShotHub, a **fictional** pickleball retailer, things like "which of these two
+paddles is easier on my arm?". The service answers from the product catalog and returns the source
+passages with every answer. The engineering work is in what surrounds the model call:
 
-| Result | Value | How much to trust it |
+| Challenge | How it is handled |
+|---|---|
+| Answers must come from the catalog | Retrieval over Chroma, sources returned, an LLM groundedness judge |
+| Easy and hard questions should not cost the same | A classifier routes to `gpt-4o-mini` or `gpt-4o` |
+| Unsafe input and leaked personal data | Injection checks, PII redaction on input and output |
+| Knowing whether quality changed | RAGAS scores, a retrieval benchmark, regression floors |
+| Seeing what a request did and cost | Phoenix spans per stage, a cost log and dashboard, failure counters |
+
+**Scope.** Built on a Udacity course starter, which supplies the core service. Added in this
+repository: output redaction and streaming safety, concurrency and failure handling, stage-level
+tracing, ingestion validation, a cache guard against wrong-product hits, evaluation analysis and CI.
+[File-level attribution](docs/ATTRIBUTION.md). It is a portfolio project run in a course workspace,
+**not a production deployment**.
+
+## Engineering highlights
+
+| Result | Value | Basis |
 |---|---|---|
-| Faithfulness / answer relevancy | 0.87 / 0.85 | RAGAS, one run, 30 questions |
-| Context recall / precision | 0.87 / 0.72 | Precision is 0.98 on single-product and **0.37 on cross-catalog** questions |
-| Routing saving vs. all `gpt-4o` | 58% | Estimated from tokens and list prices; scripted mix of 22 simple, 8 complex |
-| Semantic cache | 4/6 paraphrases hit, 0/2 false hits | A demonstration, not a traffic hit rate |
-| Time to first token | 1.1 s median vs. 2.7 s blocking | Three questions, generation path only |
+| RAGAS faithfulness | **0.87** (95% CI 0.78–0.95) | Measured with real API calls on retrieval and generation: one run, 30 questions, `gpt-4o` |
+| RAGAS answer relevancy | **0.85** (95% CI 0.77–0.91) | Same run |
+| RAGAS context precision | **0.72**: 0.98 single-product, 0.37 cross-catalog | Same run; the main weakness |
+| Routing cost saving vs. all `gpt-4o` | **58%** | Estimate from logged tokens × list price; 30 scripted questions |
+| Time to first token | **1.1 s** streaming vs. 2.7 s blocking | Median of 3 single trials, generation path only |
+| Automated tests | **381 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
-Confidence intervals, provenance and charts: **[docs/RESULTS.md](docs/RESULTS.md)**.
+Full tables and sources: **[results and provenance](docs/RESULTS.md)**. CI fails if that report drifts
+from the raw evidence. The measurements predate the latest safety changes and have not been re-run.
 
 ## Architecture
 
@@ -54,41 +80,84 @@ flowchart TD
 Each `/query` request is one Phoenix trace with a span per stage. Component detail:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## A real request
+## Example request and response
 
-Captured from the running service ([full response](evidence/query_structured.json); source text
-shortened here). It was served from the cache, and `cost_usd` is the cost of the original call.
+A comparison question, routed to `gpt-4o`, captured from the running service
+([full JSON](evidence/routing_complex.json)).
 
 ```bash
 curl -s -X POST http://localhost:8080/query -H 'Content-Type: application/json' \
-  -d '{"question": "What face material and core does the ThirdShot Labs Nimbus K14 Paddle use, and what does it cost?"}'
+  -d '{"question": "Compare the Selkirk Vanguard Power Air and the JOOLA Hyperion CFS 16 for a player with arm fatigue who wants tournament-grade power."}'
 ```
 
-```json
-{
-  "answer": "The ThirdShot Labs Nimbus K14 Paddle uses an aramid weave face material.",
-  "sources": [{"doc_id": "prod_031", "chunk_text": "ThirdShot Labs Nimbus K14 Paddle ...", "similarity_score": 0.747},
-              {"doc_id": "prod_026", "chunk_text": "11SIX24 Monarch All Court 16mm ...", "similarity_score": 0.539}],
-  "confidence": 0.558,
-  "model": "gpt-4o-mini",
-  "tokens": {"prompt_tokens": 1635, "completion_tokens": 16},
-  "cost_usd": 0.00025485,
-  "cached": true,
-  "trace_id": "18ceddb50a2434b709b29bcd2cee5b07",
-  "blocked_by": null
-}
-```
+The `answer` field, verbatim:
 
-The answer is correct but **incomplete**: the question also asked for the core and the price, and
-both are in the first source. `confidence` is mean retrieval similarity, not a probability that the
-answer is right.
+> For a player dealing with arm fatigue and seeking tournament-grade power, comparing the Selkirk Vanguard Power Air and the JOOLA Hyperion CFS 16 involves looking at their respective features:
+>
+> **Selkirk Vanguard Power Air:**
+> - **Weight**: 8.4 oz
+> - **Core**: Air-injected polypropylene core
+> - **Face Material**: QuadFlex 4-layer carbon fiber
+> - **Shape**: Elongated
+> - **Length/Width**: 16.5 in / 7.375 in
+> - **Price**: $249.99 USD
+>
+> This paddle is engineered for power without sacrificing spin or control, which could be beneficial for a tournament player. However, it's on the heavier side which might not suit someone with arm fatigue.
+>
+> **JOOLA Hyperion CFS 16:**
+> - **Weight**: 8.2 oz
+> - **Core**: Reactive honeycomb polymer core
+> - **Face Material**: Carbon Friction Surface (CFS)
+> - **Shape**: Elongated
+> - **Length/Width**: 16.5 in / 7.5 in
+> - **Price**: $199.99 USD
+>
+> This paddle provides maximum spin and power with a lighter weight than the Selkirk option, which might be easier on the arm over long games.
+>
+> **Considerations:**
+> - **Weight**: The JOOLA Hyperion CFS 16 is lighter, which could be preferable for managing arm fatigue.
+> - **Power**: Both paddles are designed for high power suitable for tournament play.
+>
+> Based on weight considerations for arm fatigue, the JOOLA Hyperion CFS 16 might be a slightly better fit given its lighter design.
 
-## Retrieval, and where it fails
+The `sources` returned with it:
+
+| `doc_id` | product | similarity | used in the answer |
+|---|---|---|---|
+| `prod_007` | Selkirk Vanguard Power Air | 0.646 | yes |
+| `prod_002` | JOOLA Hyperion CFS 16 | 0.588 | yes |
+| `prod_001` | Selkirk AMPED S2 | 0.510 | no |
+| `prod_027` | JOOLA Ben Johns Perseus 3S 16mm | 0.486 | no |
+| `prod_026` | 11SIX24 Monarch All Court 16mm | 0.478 | no |
+
+`model` `gpt-4o` · 1,552 prompt and 351 completion tokens · estimated `cost_usd` 0.00739 · `blocked_by` null
+
+The weights, cores, faces, dimensions and prices match the catalog. The closing recommendation is
+the model's judgement from a 0.2 oz weight difference; the catalog says nothing about arm fatigue
+for either paddle.
+
+### Where it falls short
+
+Asked *"What face material and core does the ThirdShot Labs Nimbus K14 Paddle use, and what does it
+cost?"*, the service replied only *"The ThirdShot Labs Nimbus K14 Paddle uses an aramid weave face
+material."* ([captured](evidence/query_structured.json)). The core and price were in the top source.
+The answer is grounded but **incomplete**, and the groundedness judge does not check completeness.
+
+## Evaluation and engineering analysis
+
+**Method.** 30 golden questions are run through retrieval and generation and scored by RAGAS with
+an LLM judge. A second, judge-free benchmark checks whether the products named in each reference
+answer were retrieved. Intervals are bootstrapped; no difference between settings is claimed as
+significant.
+
+### Retrieval, and where it fails
 
 One product is one chunk, embedded with `text-embedding-3-small`. That works for single-product
 questions and breaks down across the catalog.
 
-![RAGAS means by question type](docs/assets/eval_by_question_type.svg)
+<img src="docs/assets/eval_by_question_type.svg" alt="Bar chart of mean RAGAS scores: cross-catalog questions score lower than single-product questions on all four metrics, with context precision at 0.37 against 0.98" width="700">
+
+*Source: [eval_results.json](reports/eval_results.json), one run, top_k=5.*
 
 - A deterministic check, with no LLM judge, finds **recall@5 of 0.94 on single-product and 0.72 on
   cross-catalog** questions.
@@ -98,18 +167,22 @@ questions and breaks down across the catalog.
 
 The likely fix for list and superlative questions is a structured metadata query, which is not built.
 
-## Routing and cost
+### Routing and cost
 
 A small `gpt-4o-mini` call labels each question; broken labels and failed calls fall back to the
 larger model. In the captured run the complex answers were 8 of 30 and 78% of spend.
 
-![Estimated spend by call type](docs/assets/cost_by_call_type.svg)
+<img src="docs/assets/cost_by_call_type.svg" alt="Bar chart of estimated spend over 90 calls: gpt-4o answers 0.0441 dollars, judge 0.0060, simple answers 0.0051, classifier 0.0012" width="700">
+
+*Source: [cost_log_full.jsonl](evidence/cost_log_full.jsonl).*
 
 The live dashboard, a later snapshot of the same log (132 calls):
 
-<img src="docs/assets/cost_dashboard.png" alt="Cost dashboard showing 132 calls, split by model and call type" width="720">
+<img src="docs/assets/cost_dashboard.png" alt="Screenshot of the service cost dashboard: 132 calls, 0.0767 dollars total, broken down by model and by call type" width="720">
 
-## Guardrails and security
+*Screenshot of `GET /cost-dashboard` from the course workspace.*
+
+### Guardrails and security
 
 | Layer | What it does | What it does not do |
 |---|---|---|
@@ -122,18 +195,19 @@ The live dashboard, a later snapshot of the same log (132 calls):
 There is **no authentication or rate limiting**. Details and the test method:
 [docs/SECURITY.md](docs/SECURITY.md).
 
-## Ingestion, caching and streaming
+### Ingestion, caching and streaming
 
 - **Ingestion:** drop a product JSON into `data/inbox/`. It is validated, embedded and queryable
   without a restart, and the answer cache is cleared. Bad files are quarantined with a reason
   ([captured run](evidence/sections/d4.md)).
 - **Cache:** 0.85 cosine similarity, 1 h TTL, plus a lexical guard so "weight of paddle A" cannot
-  answer "weight of paddle B".
+  answer "weight of paddle B". In a small test, 4 of 6 paraphrases hit and neither of
+  2 different-question controls did ([table](evidence/cache_experiment.md)).
 - **Streaming:** `POST /query/stream` sends redacted tokens as Server-Sent Events. By default the
   groundedness verdict arrives *after* the text. `STREAM_BUFFER_UNTIL_CHECKED=true` holds tokens
   until checks pass and gives up the latency benefit.
 
-## Observability
+### Observability
 
 Stage spans in Phoenix (`make show-traces` exports them), per-call cost in a JSONL log, and
 `GET /metrics` counters for events that would otherwise be silent: judge failures, classifier
@@ -142,8 +216,17 @@ the largest share of request time at 27.6% ([trace export](evidence/trace_summar
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/) and an OpenAI or compatible key. No GPU or Docker. The first
-server start downloads several hundred MB of guard models.
+Needs Git, Make, [uv](https://docs.astral.sh/uv/) and an OpenAI or compatible key. No GPU or Docker. CI installs and tests
+on Linux x86_64. **Intel Macs are not supported** by the locked dependencies (no wheels for
+`onnxruntime`). The first server start downloads several hundred MB of guard models.
+
+```bash
+git clone https://github.com/adebowalep/thirdshothub-llmops-rag-service.git
+```
+
+```bash
+cd thirdshothub-llmops-rag-service
+```
 
 ```bash
 make setup
@@ -172,11 +255,13 @@ Loading data, serving and evaluating make **paid API calls**.
 
 ## Tests and validation
 
-These need no key and spend nothing; SDK clients and model loading are mocked.
+Tests need no key and spend nothing; SDK clients and model loading are mocked.
 
 ```bash
 make test
 ```
+
+The documentation and evidence checks need only Python 3 (`make lint` also needs uv):
 
 ```bash
 make lint check-links results guard-benchmark
@@ -187,6 +272,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Limitations
 
+- Not hosted: there is no public demo.
 - Evaluation is 30 questions, one run, and calls the pipeline with `gpt-4o` only: it does not measure
   routed or guarded answers. One reference answer is incomplete.
 - Results were captured before the redaction and reliability changes and have not been re-run.

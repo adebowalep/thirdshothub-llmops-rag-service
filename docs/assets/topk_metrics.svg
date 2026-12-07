@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 390" width="700" height="390" role="img" aria-label="RAGAS means by retrieval depth" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12">
-<rect width="700" height="390" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 402" width="700" height="402" role="img" aria-label="RAGAS means by retrieval depth" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12">
+<rect width="700" height="402" fill="#ffffff"/>
 <text x="16" y="24" font-size="15" font-weight="600" fill="#191919">RAGAS means by retrieval depth</text>
 <text x="16" y="42" fill="#666666">One run per setting. Differences this small are within noise.</text>
 <rect x="16" y="53" width="10" height="10" rx="2" fill="#257de0"/>
@@ -8,6 +8,19 @@
 <text x="110" y="62" fill="#191919">top_k=5</text>
 <rect x="174" y="53" width="10" height="10" rx="2" fill="#00b894"/>
 <text x="189" y="62" fill="#191919">top_k=10</text>
+<line x1="190.0" y1="72" x2="190.0" y2="356" stroke="#e4e4e4"/>
+<text x="190.0" y="371" text-anchor="middle" fill="#666666">0.0</text>
+<line x1="274.0" y1="72" x2="274.0" y2="356" stroke="#e4e4e4"/>
+<text x="274.0" y="371" text-anchor="middle" fill="#666666">0.2</text>
+<line x1="358.0" y1="72" x2="358.0" y2="356" stroke="#e4e4e4"/>
+<text x="358.0" y="371" text-anchor="middle" fill="#666666">0.4</text>
+<line x1="442.0" y1="72" x2="442.0" y2="356" stroke="#e4e4e4"/>
+<text x="442.0" y="371" text-anchor="middle" fill="#666666">0.6</text>
+<line x1="526.0" y1="72" x2="526.0" y2="356" stroke="#e4e4e4"/>
+<text x="526.0" y="371" text-anchor="middle" fill="#666666">0.8</text>
+<line x1="610.0" y1="72" x2="610.0" y2="356" stroke="#e4e4e4"/>
+<text x="610.0" y="371" text-anchor="middle" fill="#666666">1.0</text>
+<text x="400" y="390" text-anchor="middle" fill="#191919">Mean RAGAS score (0 to 1)</text>
 <text x="180" y="108.0" text-anchor="end" fill="#191919">faithfulness</text>
 <rect x="190" y="78" width="376.2" height="16" rx="3" fill="#257de0"><title>faithfulness — top_k=3: 0.90</title></rect>
 <text x="572.2" y="90" fill="#191919">0.90</text>
@@ -36,5 +49,5 @@
 <text x="497.5" y="324" fill="#191919">0.72</text>
 <rect x="190" y="330" width="300.9" height="16" rx="3" fill="#00b894"><title>context_precision — top_k=10: 0.72</title></rect>
 <text x="496.9" y="342" fill="#191919">0.72</text>
-<line x1="190" y1="72" x2="190" y2="368" stroke="#bbbbbb"/>
+<line x1="190" y1="72" x2="190" y2="356" stroke="#999999"/>
 </svg>
