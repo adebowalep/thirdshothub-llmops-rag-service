@@ -74,8 +74,6 @@ class Settings(BaseSettings):
     judge_fail_closed: bool = False
     # Hold streamed tokens until output checks pass (safe, but no TTFT gain).
     stream_buffer_until_checked: bool = False
-    # Restrict retrieval to one category when the question names exactly one.
-    retrieval_category_filter: bool = False
 
     # Guardrails — output-side
     # FactualConsistency NLI scanner's minimum entailment score.

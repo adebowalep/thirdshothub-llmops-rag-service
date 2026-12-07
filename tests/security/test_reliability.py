@@ -13,8 +13,6 @@ from src.gateway.app import create_app
 from src.guardrails.llm_judge import output_guards as judge
 from src.models import Source
 from src.optimization import routes as stream_routes
-from src.rag import retriever
-from src.rag.category import infer_category
 
 SOURCE = [Source(doc_id="p1", chunk_text="x", similarity_score=0.9)]
 
@@ -52,23 +50,3 @@ def test_metrics_endpoint_reports_counts_only():
     assert client.get("/metrics").json() == {
         "counters": {"input_blocked": 1, "query_requests": 1}
     }
-
-
-@pytest.mark.parametrize("question, category", [
-    ("Which paddle has the widest body?", "paddles"),
-    ("What shoes do you carry?", "shoes"),
-    ("How many paddles can the JOOLA Duffel hold?", None),
-    ("What is the cheapest product you sell?", None),
-])
-def test_category_is_inferred_only_when_unambiguous(question, category):
-    assert infer_category(question) == category
-
-
-def test_category_filter_is_opt_in(monkeypatch):
-    with patch.object(retriever, "embed_query", return_value=[0.0]), \
-         patch.object(retriever, "query", return_value=[]) as query:
-        retriever.retrieve("What shoes do you carry?")
-        assert query.call_args.kwargs == {"n_results": 5}
-        monkeypatch.setattr(settings, "retrieval_category_filter", True)
-        retriever.retrieve("What shoes do you carry?")
-        assert query.call_args.kwargs == {"n_results": 5, "where": {"category": "shoes"}}

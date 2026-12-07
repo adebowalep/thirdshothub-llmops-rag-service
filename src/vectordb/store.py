@@ -73,15 +73,10 @@ def add(
     )
 
 
-def query(
-    query_embedding: list[float], n_results: int = 5, where: dict | None = None
-) -> list[Source]:
+def query(query_embedding: list[float], n_results: int = 5) -> list[Source]:
     """Run a similarity search and return Source objects."""
     collection = get_collection()
-    options = {"where": where} if where else {}
-    results = collection.query(
-        query_embeddings=[query_embedding], n_results=n_results, **options
-    )
+    results = collection.query(query_embeddings=[query_embedding], n_results=n_results)
 
     sources = []
     for doc_id, text, distance in zip(
