@@ -5,12 +5,49 @@ pipeline → log per-request cost. Deliverable #3 of the project proposal
 (measurable savings from tiered routing) is realised here.
 """
 
+import logging
+
+from src import metrics
+from src.catalog import answer_from_catalog, load_catalog, plan_query
 from src.config import settings
 from src.cost.tracker import log_request
 from src.gateway.classifier import QueryType, classify
-from src.models import QueryResponse
+from src.models import QueryResponse, TokenUsage
+from src.rag.retriever import product_source
 from src.spans import span
 from src.tracing import traced_pipeline
+
+LOGGER = logging.getLogger(__name__)
+CATALOG_MODEL = "catalog"
+
+
+def catalog_response(question: str) -> QueryResponse | None:
+    """Answer list, filter, superlative and comparison questions exactly.
+
+    No model or embedding is called. Returns None for every other question.
+    """
+    if not settings.structured_answers:
+        return None
+    try:
+        catalog = load_catalog()
+        result = answer_from_catalog(plan_query(question, catalog), catalog)
+    except Exception:  # fall back to the model rather than fail the request
+        LOGGER.warning("Catalog answer failed; using the model", exc_info=True)
+        metrics.increment("planner_failures")
+        return None
+    if result is None:
+        return None
+    usage = TokenUsage(prompt_tokens=0, completion_tokens=0)
+    log_request(CATALOG_MODEL, usage, 0.0, "catalog")
+    metrics.increment("catalog_answers")
+    return QueryResponse(
+        answer=result.text,
+        sources=[product_source(catalog.products[i]) for i in result.product_ids],
+        confidence=1.0,
+        model=CATALOG_MODEL,
+        tokens=usage,
+        cost_usd=0.0,
+    )
 
 
 def select_model(query_type: QueryType) -> str:

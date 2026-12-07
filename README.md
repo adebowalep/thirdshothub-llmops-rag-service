@@ -1,7 +1,7 @@
 # ThirdShotHub — Production-Style RAG & LLMOps Platform
 
-**A product Q&A service for a fictional e-commerce store, with retrieval-augmented generation,
-cost-aware model routing, scripted RAGAS evaluation, layered safety checks, semantic caching and
+**A product Q&A service for a fictional e-commerce store, with hybrid retrieval, exact catalog
+queries, cost-aware model routing, scripted evaluation, layered safety checks, semantic caching and
 stage-level tracing.**
 
 [![Python 3.11](https://img.shields.io/badge/Python_3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
@@ -28,53 +28,73 @@ passages with every answer. The engineering work is in what surrounds the model 
 
 | Challenge | How it is handled |
 |---|---|
-| Answers must come from the catalog | Retrieval over Chroma, sources returned, an LLM groundedness judge |
+| Answers must come from the catalog | Hybrid retrieval, sources returned, an LLM groundedness judge |
+| "Cheapest", "under $150" and lists need every product | Exact queries over the catalog, with no model call |
+| Answers that skip part of the question | Missing attributes are appended from the catalog |
+| A paid endpoint that anyone could call | API keys, rate and size limits, a daily cost ceiling |
 | Easy and hard questions should not cost the same | A classifier routes to `gpt-4o-mini` or `gpt-4o` |
 | Unsafe input and leaked personal data | Injection checks, PII redaction on input and output |
-| Knowing whether quality changed | RAGAS scores, a retrieval benchmark, regression floors |
+| Knowing whether quality changed | A 144-question set run through the request path, RAGAS, regression floors |
 | Seeing what a request did and cost | Phoenix spans per stage, a cost log and dashboard, failure counters |
 
 **Scope.** Built on a Udacity course starter, which supplies the core service. Added in this
-repository: output redaction and streaming safety, concurrency and failure handling, stage-level
-tracing, ingestion validation, a cache guard against wrong-product hits, evaluation analysis and CI.
+repository: structured catalog queries and hybrid retrieval, completeness checks, catalog
+synchronisation, service controls, output redaction and streaming safety, failure handling, tracing,
+cache validity checks, the evaluation harness and CI.
 [File-level attribution](docs/ATTRIBUTION.md). It is a portfolio project run in a course workspace,
 **not a production deployment**.
 
 ## Engineering highlights
 
+**Current code, verified offline** (no model calls; [method and limits](docs/EVALUATION.md)):
+
 | Result | Value | Basis |
 |---|---|---|
-| RAGAS faithfulness | **0.87** (95% CI 0.78–0.95) | Measured with real API calls on retrieval and generation: one run, 30 questions, `gpt-4o` |
-| RAGAS answer relevancy | **0.85** (95% CI 0.77–0.91) | Same run |
-| RAGAS context precision | **0.72**: 0.98 single-product, 0.37 cross-catalog | Same run; the main weakness |
-| Routing cost saving vs. all `gpt-4o` | **58%** | Estimate from logged tokens × list price; 30 scripted questions |
-| Time to first token | **1.1 s** streaming vs. 2.7 s blocking | Median of 3 single trials, generation path only |
-| Automated tests | **381 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Exact catalog answers with the expected products | **42 of 42** | Hand-labelled list, filter, superlative and comparison questions, by the same author as the code |
+| Questions answered exactly, with no model call | **47 of 144** | This question set, which is list-heavy; not a traffic forecast |
+| Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
+| Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
+| Automated tests | **462 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
-Full tables and sources: **[results and provenance](docs/RESULTS.md)**. CI fails if that report drifts
-from the raw evidence. The measurements predate the latest safety changes and have not been re-run.
+**Earlier implementation, measured with real API calls** (one run, 30 questions, `gpt-4o`):
+
+| Result | Value |
+|---|---|
+| RAGAS faithfulness | **0.87** (95% CI 0.78–0.95) |
+| RAGAS answer relevancy | **0.85** (95% CI 0.77–0.91) |
+| RAGAS context precision | **0.72**: 0.98 single-product, 0.37 cross-catalog |
+| Routing cost saving vs. all `gpt-4o` | **58%**, estimated from logged tokens × list price |
+| Time to first token | **1.1 s** streaming vs. 2.7 s blocking, median of 3 trials |
+
+These scores have **not** been re-measured on the current code. Sources:
+[results and provenance](docs/RESULTS.md).
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    C[Client] -->|POST /query| I[Injection check<br/>regex, then DeBERTa]
+    C[Client] -->|POST /query| A[API key, rate<br/>and size limits]
+    A --> I[Injection check<br/>regex, then DeBERTa]
     I -->|flagged| B[Safe response<br/>blocked_by]
     I --> P[PII redaction<br/>regex, then NER]
-    P --> H{Semantic cache<br/>+ product guard}
-    H -->|hit| R[Redacted QueryResponse]
+    P --> X{Exact catalog<br/>question?}
+    X -->|yes| R[Redacted QueryResponse]
+    X -->|no| U[Daily cost ceiling]
+    U --> H{Semantic cache<br/>+ validity checks}
+    H -->|hit| R
     H -->|miss| K[Classifier<br/>simple or complex]
-    K --> V[Retrieve top_k<br/>Chroma, one chunk per product]
+    K --> V[Hybrid retrieval<br/>search + named products]
     V --> G[Generate<br/>gpt-4o-mini or gpt-4o]
     G --> J[LLM judge +<br/>off-topic model]
     J -->|flagged| B
-    J --> O[Output PII redaction] --> S[Cache store] --> R
-    W[data/inbox] --> Q{Valid product?}
-    Q -->|yes| E[Embed, upsert,<br/>clear cache] --> V
+    J --> M[Completeness check] --> O[Output PII redaction]
+    O -->|verified only| S[Cache store]
+    O --> R
+    W[data/inbox] --> Q{Valid product or<br/>delete event?}
+    Q -->|yes| E[Index + catalog manifest]
     Q -->|no| F[Quarantine + reason]
-    K -.-> L[(cost log)] --> D[GET /cost-dashboard]
-    G -.-> L
-    J -.-> L
+    E --> X
+    E --> V
 ```
 
 Each `/query` request is one Phoenix trace with a span per stage. Component detail:
@@ -83,7 +103,8 @@ Each `/query` request is one Phoenix trace with a span per stage. Component deta
 ## Example request and response
 
 A comparison question, routed to `gpt-4o`, captured from the running service
-([full JSON](evidence/routing_complex.json)).
+([full JSON](evidence/routing_complex.json)). It was captured before hybrid retrieval; the current
+code would place both named products first in the sources.
 
 ```bash
 curl -s -X POST http://localhost:8080/query -H 'Content-Type: application/json' \
@@ -136,40 +157,55 @@ The weights, cores, faces, dimensions and prices match the catalog. The closing 
 the model's judgement from a 0.2 oz weight difference; the catalog says nothing about arm fatigue
 for either paddle.
 
-### Where it falls short
+### Questions answered without a model
+
+Asked *"Which paddles cost less than $150?"*, the service now returns this, built from catalog
+records (`model` is `catalog`, `cost_usd` 0). It is checked by the offline tests:
+
+```text
+4 products match in our catalog (paddles with price under $150):
+- 11SIX24 Monarch All Court 16mm: price $99.99
+- Paddletek Bantam TS-5: price $114.99
+- Selkirk AMPED S2: price $129.99
+- HEAD Radical Tour: price $149.99
+```
+
+### A failure, and the fix
 
 Asked *"What face material and core does the ThirdShot Labs Nimbus K14 Paddle use, and what does it
-cost?"*, the service replied only *"The ThirdShot Labs Nimbus K14 Paddle uses an aramid weave face
-material."* ([captured](evidence/query_structured.json)). The core and price were in the top source.
-The answer is grounded but **incomplete**, and the groundedness judge does not check completeness.
+cost?"*, the earlier service replied only *"The ThirdShot Labs Nimbus K14 Paddle uses an aramid weave
+face material."* ([captured](evidence/query_structured.json)). The core and price were in the top
+source: grounded but **incomplete**. The completeness check now appends the two missing values from
+the catalog. This is verified on the recorded answer in a test, not with a new live run.
 
 ## Evaluation and engineering analysis
 
-**Method.** 30 golden questions are run through retrieval and generation and scored by RAGAS with
-an LLM judge. A second, judge-free benchmark checks whether the products named in each reference
-answer were retrieved. Intervals are bootstrapped; no difference between settings is claimed as
-significant.
+**Method.** [144 versioned questions](data/eval/v1/questions.jsonl) go through the real `/query`
+handler with fake models, on both the old and new code. Separately, recorded real rankings are
+rescored, and a paid live run with RAGAS is scripted but **not yet executed**.
+[Full methodology and budget](docs/EVALUATION.md).
 
-### Retrieval, and where it fails
+### Retrieval
 
-One product is one chunk, embedded with `text-embedding-3-small`. That works for single-product
-questions and breaks down across the catalog.
+Plain top-k search struggled across the catalog in the earlier measurements:
 
-<img src="docs/assets/eval_by_question_type.svg" alt="Bar chart of mean RAGAS scores: cross-catalog questions score lower than single-product questions on all four metrics, with context precision at 0.37 against 0.98" width="700">
+<img src="docs/assets/eval_by_question_type.svg" alt="Bar chart of mean RAGAS scores for the earlier implementation: cross-catalog questions score lower than single-product questions on all four metrics, with context precision at 0.37 against 0.98" width="700">
 
-*Source: [eval_results.json](reports/eval_results.json), one run, top_k=5.*
+*Earlier implementation. Source: [eval_results.json](reports/eval_results.json), one run, top_k=5.*
 
-- A deterministic check, with no LLM judge, finds **recall@5 of 0.94 on single-product and 0.72 on
-  cross-catalog** questions.
-- "Cheapest" or "widest" needs every candidate in context. Top 5 sees 38% of the paddles.
-- A category filter was built, measured and **removed**: it changed no recall figure.
-- `top_k` of 3, 5 and 10 are statistically indistinguishable here; 3 sends about 40% less context than 5.
+The current design addresses that in three ways:
 
-The likely fix for list and superlative questions is a structured metadata query, which is not built.
+- **Exact answers** for lists, filters, superlatives and numeric comparisons. The planner is
+  rule-based and answers only when it understands every meaningful word; otherwise the model gets
+  the question, so a constraint such as "waterproof" is never silently dropped.
+- **Named products are always in context**, whatever the similarity ranking says.
+- **Category questions get a table of every candidate**, not just the top 5.
+
+A category *filter* had been built, measured and removed earlier: it changed no recall figure.
 
 ### Routing and cost
 
-A small `gpt-4o-mini` call labels each question; broken labels and failed calls fall back to the
+A small `gpt-4o-mini` call labels each model-bound question; broken labels and failed calls fall back to the
 larger model. In the captured run the complex answers were 8 of 30 and 78% of spend.
 
 <img src="docs/assets/cost_by_call_type.svg" alt="Bar chart of estimated spend over 90 calls: gpt-4o answers 0.0441 dollars, judge 0.0060, simple answers 0.0051, classifier 0.0012" width="700">
@@ -186,23 +222,24 @@ The live dashboard, a later snapshot of the same log (132 calls):
 
 | Layer | What it does | What it does not do |
 |---|---|---|
+| Access | API keys; without keys, only direct local requests | Per-process limits; no user accounts |
+| Spend | Rate limit and daily ceiling on logged cost | Excludes embeddings; concurrent requests can overshoot |
 | Injection check | 16 regex patterns, then a DeBERTa classifier | Regexes alone caught 0 of 8 paraphrased, translated or obfuscated test attacks, and blocked 2 of 6 benign questions |
 | Context markers | Catalog text is framed as data; embedded markers are stripped | Does not stop the model following text inside the block |
 | Input PII | Regex and NER redaction before the LLM, cache and traces | Not a guarantee for names or addresses |
 | Output PII | Structural patterns removed from answers, sources and streams | Names and addresses are not scanned |
-| Output judge | LLM groundedness check; off-topic model | Fails open by default; can be wrong ([observed case](evidence/finding_judge_false_positive.json)) |
+| Output judge | LLM groundedness check; off-topic model. Unverified answers are not cached | Fails open by default; can be wrong ([observed case](evidence/finding_judge_false_positive.json)) |
 
-There is **no authentication or rate limiting**. Details and the test method:
-[docs/SECURITY.md](docs/SECURITY.md).
+Details and the test method: [docs/SECURITY.md](docs/SECURITY.md).
 
-### Ingestion, caching and streaming
+### Catalog synchronisation, caching and streaming
 
-- **Ingestion:** drop a product JSON into `data/inbox/`. It is validated, embedded and queryable
-  without a restart, and the answer cache is cleared. Bad files are quarantined with a reason
-  ([captured run](evidence/sections/d4.md)).
-- **Cache:** 0.85 cosine similarity, 1 h TTL, plus a lexical guard so "weight of paddle A" cannot
-  answer "weight of paddle B". In a small test, 4 of 6 paraphrases hit and neither of
-  2 different-question controls did ([table](evidence/cache_experiment.md)).
+- **Ingestion:** drop a product JSON into `data/inbox/` to add or update it, or
+  `{"action": "delete", "product_id": "..."}` to remove it. Unchanged products are not re-embedded,
+  invalid updates leave the old version live, and files that arrived while the service was down are
+  applied at start-up. `make sync-catalog` shows what a full reconciliation would change.
+- **Cache:** 0.85 cosine similarity and a 1 h TTL. A hit is rejected if the products, filters,
+  direction or requested attributes differ, or the catalog has changed.
 - **Streaming:** `POST /query/stream` sends redacted tokens as Server-Sent Events. By default the
   groundedness verdict arrives *after* the text. `STREAM_BUFFER_UNTIL_CHECKED=true` holds tokens
   until checks pass and gives up the latency benefit.
@@ -253,12 +290,20 @@ curl -s -X POST http://localhost:8080/query -H 'Content-Type: application/json' 
 
 Loading data, serving and evaluating make **paid API calls**.
 
+**Access.** With `API_KEYS` empty, the service answers only direct requests from the same machine.
+Set `API_KEYS` before anyone else can reach it, and send `X-API-Key` with each request. Paid work
+stops for the day at `DAILY_COST_LIMIT_USD` (default 1.00).
+
 ## Tests and validation
 
 Tests need no key and spend nothing; SDK clients and model loading are mocked.
 
 ```bash
 make test
+```
+
+```bash
+make eval-offline
 ```
 
 The documentation and evidence checks need only Python 3 (`make lint` also needs uv):
@@ -273,24 +318,26 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 ## Limitations
 
 - Not hosted: there is no public demo.
-- Evaluation is 30 questions, one run, and calls the pipeline with `gpt-4o` only: it does not measure
-  routed or guarded answers. One reference answer is incomplete.
-- Results were captured before the redaction and reliability changes and have not been re-run.
-- Single process: embedded Chroma, in-memory counters and a file cost log do not scale out.
-- Deleting a product file does not remove it from the index.
-- The cache guard and the injection regexes are heuristics.
+- **The current code has not been evaluated with a live model.** Answer quality, latency, cost and the
+  ML guard models are unverified since the earlier measurements.
+- The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
+  the model; it is not answered exactly.
+- Completeness checks that requested values are present, not that the model's statements are right.
+- The evaluation set was written by the author of the code, and one golden reference is incomplete.
+- Single process: embedded Chroma, in-memory limits and counters and a file cost log do not scale out.
+- The cache checks and injection regexes are heuristics.
 
 ## Production roadmap
 
-1. Authentication, rate limits and a daily spend ceiling.
-2. Structured queries for list, comparison and superlative questions.
-3. A larger, versioned evaluation set that measures routed answers, with repeated runs.
-4. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
-5. Shared vector store and cache for more than one process.
+1. Run the live before/after evaluation, with repeats and a paired analysis.
+2. Reference answers for the 144 questions, and questions written by someone else.
+3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
+4. Shared vector store, cache, rate limits and cost ledger for more than one process.
+5. Per-user identities and keys in place of static API keys.
 
 ## Documentation
 
-[Results](docs/RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) ·
+[Evaluation](docs/EVALUATION.md) · [Baseline](docs/BASELINE.md) · [Results](docs/RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) ·
 [Engineering review](docs/PORTFOLIO_REVIEW.md) · [Attribution](docs/ATTRIBUTION.md) ·
 [Licensing](docs/LICENSING.md) · [Course writeup](WRITEUP.md)
 

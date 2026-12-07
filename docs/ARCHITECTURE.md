@@ -6,15 +6,43 @@ The diagram is in the [README](../README.md#architecture).
 
 | Stage | Code | Notes |
 |---|---|---|
+| Size limit, key, rate limit | `src/gateway/controls.py` | Refusals are structured errors |
 | Injection check | `src/guardrails/llm_guard/input_guards.py` | Regex first, DeBERTa on a miss; a hit makes no LLM call |
 | Input PII redaction | same file | Everything downstream sees the redacted question |
-| Cache lookup | `src/cache/semantic.py`, `guard.py` | Hit returns early |
+| Exact catalog answer | `src/catalog/planner.py`, `answer.py` | Lists, filters, superlatives, numeric comparisons; returns early |
+| Daily cost ceiling | `src/gateway/controls.py` | Before the first paid call |
+| Cache lookup | `src/cache/semantic.py`, `guard.py` | Validity checks; hit returns early |
 | Classification | `src/gateway/classifier.py` | `gpt-4o-mini`; failures route to the larger model |
-| Retrieval | `src/rag/retriever.py` | Cosine search, one chunk per product |
+| Retrieval | `src/rag/retriever.py` | Cosine search, plus named products or a category table |
 | Generation | `src/rag/generator.py`, `prompts/rag_system.j2` | Context framed as data |
 | Output checks | `src/guardrails/llm_judge/`, `llm_guard/output_guards.py` | Groundedness, then off-topic |
+| Completeness | `src/rag/completeness.py` | Appends requested catalog values the model omitted |
 | Output redaction | `src/guardrails/redaction.py` | Answer and source text |
-| Cache store | `src/cache/semantic.py` | Only answers that passed |
+| Cache store | `src/cache/semantic.py` | Only answers that received a verdict |
+
+The streaming route follows the same order, without the cache.
+
+## Structured queries
+
+`plan_query` turns a question into named products, attributes, category and brand scope, numeric
+bounds, superlatives and comparisons. Any other meaningful word is kept as `unknown`, and a plan with
+unknown words, a negation or a single named product is never answered directly. Weight ranges such as
+"7.6-8.0 oz" are compared as ranges; a straddling product is listed separately.
+
+## Catalog synchronisation
+
+The **manifest** (`data/catalog_manifest.json`, written by ingestion) records each indexed product,
+its hash and where it came from, plus deletion markers. Exact answers and cache validity read it.
+
+| Event | Behaviour |
+|---|---|
+| New or changed product file | Embed, upsert, then replace the manifest atomically |
+| Same content again | No-op |
+| Invalid update | Quarantined; previous version stays |
+| `{"action": "delete", "product_id": ...}` | Marked deleted first, then removed from the index |
+| File removed from the inbox | Nothing |
+| Restart | Inbox files newer than the manifest are applied |
+| `scripts/sync_catalog.py` | Dry run by default; refuses risky deletions; never removes inbox-added products |
 
 Handlers are plain `def`, so FastAPI runs them in a thread pool. The local guard models are shared
 and protected by locks, so model inference is serialised while API calls overlap.
@@ -28,6 +56,14 @@ output redaction.
 | Variable | Default | Purpose |
 |---|---|---|
 | `OPENAI_API_KEY` | none | Never commit it |
+| `API_KEYS` | empty (local only) | Comma-separated keys for protected routes |
+| `ALLOW_UNAUTHENTICATED` | false | Serve non-local callers without keys |
+| `RATE_LIMIT_PER_MINUTE` | 120 | Per key or address; 0 disables |
+| `MAX_REQUEST_BYTES` | 16384 | Larger bodies get 413 |
+| `DAILY_COST_LIMIT_USD` | 1.00 | Stops paid work for the UTC day; 0 disables |
+| `MAX_COMPLETION_TOKENS` | 0 (provider default) | Bounds one answer's cost |
+| `STRUCTURED_ANSWERS` / `COMPLETENESS_CHECK` | true | Switch the new behaviour off |
+| `CATALOG_DIR` / `CATALOG_MANIFEST_PATH` | `data/products` / `data/catalog_manifest.json` | Catalog files |
 | `OPENAI_BASE_URL` | Vocareum URL in `.env.example` | Empty means api.openai.com |
 | `MODEL_SIMPLE` / `MODEL_COMPLEX` | `gpt-4o-mini` / `gpt-4o` | Routing tiers |
 | `MODEL_BUDGET` | empty (off) | Optional third tier |
@@ -49,13 +85,18 @@ output redaction.
 | `GET /metrics` | Process-local counters |
 | `GET /health` | Liveness only |
 
+Every route except `/health` (and the schema pages) requires access as above. Errors are
+`{"error": {"code", "message"}}` with codes `unauthorized`, `authentication_not_configured`,
+`rate_limited`, `daily_cost_limit`, `request_too_large`, `invalid_request`, `upstream_error` and
+`internal_error`. A catalog answer has `model` set to `catalog`.
+
 `blocked_by` carries a block reason, or `pii_redacted: …` (question) and
 `output_pii_redacted: …` (answer or sources) notes on an answer that was returned.
 
 ## Repository layout
 
 ```
-src/          gateway, rag, vectordb, guardrails, cache, cost, tracing,
+src/          catalog, gateway, rag, vectordb, guardrails, cache, cost, tracing,
               evaluation, ingestion, optimization, metrics.py, spans.py
 prompts/      Jinja2 templates
 data/         products, inbox, demo files, golden set and relevance labels

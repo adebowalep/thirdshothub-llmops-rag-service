@@ -19,7 +19,9 @@ def test_retrieve_embeds_query_and_returns_top_k():
 
     embed.assert_called_once_with("What is the lightest paddle?")
     query_fn.assert_called_once_with(fake_embedding, n_results=2)
-    assert result == fake_sources
+    # Semantic results are unchanged; a category question also gets the full list.
+    assert result[:2] == fake_sources
+    assert [s.doc_id for s in result[2:]] == ["catalog:paddles"]
 
 
 def test_retrieve_uses_default_top_k():

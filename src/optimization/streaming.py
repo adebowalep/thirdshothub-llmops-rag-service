@@ -15,7 +15,7 @@ from src.config import settings
 from src.models import Source, TokenUsage
 from src.pricing import MODEL_PRICING, compute_cost
 from src.rag import run_pipeline
-from src.rag.generator import _client, render_system_prompt
+from src.rag.generator import _client, completion_limit, render_system_prompt
 from src.rag.retriever import retrieve
 
 
@@ -36,6 +36,7 @@ def stream_completion(
         ],
         stream=True,
         stream_options={"include_usage": True},
+        **completion_limit(),
     )
 
     parts: list[str] = []

@@ -12,6 +12,7 @@ __pycache__/
 data/chroma/
 data/phoenix/
 data/cost_log.jsonl
+data/catalog_manifest.json
 
 # Runtime inbox — file-watcher input + quarantine. Keep the directory
 # (via .gitkeep) but ignore any fixtures dropped in during dry runs.

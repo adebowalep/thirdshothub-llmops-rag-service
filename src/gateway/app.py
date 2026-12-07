@@ -37,9 +37,10 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from src.cost.dashboard import router as cost_router
+from src.gateway import controls
 from src.gateway.routes import router as api_router
 from src.ingestion import start_observer
 from src.optimization.routes import router as streaming_router
@@ -128,8 +129,9 @@ def create_app() -> FastAPI:
     a wiring layer, so it's allowed to know about every package.
     """
     app = FastAPI(title="LLM FAQ Service", lifespan=lifespan)
+    controls.install(app)
     app.include_router(api_router)
-    app.include_router(cost_router)
+    app.include_router(cost_router, dependencies=[Depends(controls.require_access)])
     app.include_router(streaming_router)
     return app
 

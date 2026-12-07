@@ -2,30 +2,35 @@
 
 Embedding similarity alone can't separate "weight of the Selkirk AMPED S2"
 from "weight of the Selkirk Vanguard": the sentences are nearly identical.
-This lexical check runs after the similarity threshold and can only turn a
-hit into a miss, never the reverse.
+These checks run after the similarity threshold and can only turn a hit into a
+miss, never the reverse:
 
-It is a heuristic. All-lowercase product names carry no signal here, and
-negations ("is it NOT waterproof") are not detected.
+1. Product identity and constraints, resolved against the catalog (so
+   lowercase names count, and "under $150" differs from "under $200").
+2. Requested attributes: when both questions ask for specific attributes, the
+   cached one must cover this one's; a narrow answer never serves a general
+   question. (The lookup also checks the cached answer contains the values.)
+3. A lexical fallback for names the catalog does not know.
+
+It is still a heuristic: two questions can differ in ways no rule here sees.
 """
 
+import logging
 import re
 
-_ATTRIBUTES: dict[str, re.Pattern] = {
-    name: re.compile(pattern, re.IGNORECASE)
-    for name, pattern in {
-        "price": r"\b(price[ds]?|costs?|expensive|cheap\w*|how much (is|are|for))\b",
-        "weight": r"\b(weight|weighs?|heavy|heavier|light(er|est)?|ounces|oz)\b",
-        "care": r"\b(clean\w*|care|wash\w*|maintain\w*|stored?|storage)\b",
-        "face": r"\b(face|surface)\b",
-        "core": r"\bcore\b",
-        "size": r"\b(sizes?|grip|length|width|dimensions?)\b",
-        "color": r"\bcolou?rs?\b",
-        "capacity": r"\b(capacity|holds?|fits?|compartments?)\b",
-    }.items()
-}
+from src.catalog import load_catalog, plan_query
+from src.catalog.attributes import extract_attributes
+
+LOGGER = logging.getLogger(__name__)
 
 _TOKEN = re.compile(r"[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*")
+# Wordings the attribute registry treats as superlatives or use-cases.
+_EXTRA_ATTRIBUTES = {
+    "price": re.compile(r"\b(expensive|cheap\w*|how much (is|are|for))\b", re.IGNORECASE),
+    "weight": re.compile(r"\b(light(er|est)?|ounces|oz)\b", re.IGNORECASE),
+    "care": re.compile(r"\b(stored?|storage|cleaned|washable)\b", re.IGNORECASE),
+    "capacity": re.compile(r"\b(holds?|fits?)\b", re.IGNORECASE),
+}
 
 
 def _identity_tokens(question: str) -> set[str]:
@@ -41,15 +46,31 @@ def _identity_tokens(question: str) -> set[str]:
 
 
 def _attributes(question: str) -> set[str]:
-    return {name for name, pattern in _ATTRIBUTES.items() if pattern.search(question)}
+    found = set(extract_attributes(question)[0])
+    found.update(name for name, p in _EXTRA_ATTRIBUTES.items() if p.search(question))
+    return found
+
+
+def _constraints_differ(asked: str, cached: str) -> bool:
+    try:
+        catalog = load_catalog()
+        return plan_query(asked, catalog).signature() != plan_query(cached, catalog).signature()
+    except Exception:  # cannot tell: a miss only costs one model call
+        LOGGER.warning("Cache constraint check failed", exc_info=True)
+        return True
 
 
 def conflicts(asked: str, cached: str) -> bool:
     """True when ``cached`` should not answer ``asked``."""
+    if asked.strip().lower() == cached.strip().lower():
+        return False
     a, b = _identity_tokens(asked), _identity_tokens(cached)
     # Each side names something the other doesn't: different products.
-    # A subset ("Selkirk AMPED" vs "Selkirk AMPED S2") is allowed.
     if (a - b) and (b - a):
         return True
-    x, y = _attributes(asked), _attributes(cached)
-    return bool(x and y and not (x & y))
+    if _constraints_differ(asked, cached):
+        return True
+    wanted, answered = _attributes(asked), _attributes(cached)
+    if wanted and answered:
+        return not wanted <= answered
+    return bool(answered and not wanted)

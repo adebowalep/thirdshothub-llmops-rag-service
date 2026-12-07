@@ -10,7 +10,7 @@ from src.models import TokenUsage
 from src.pricing import compute_cost  # re-exported for callers that prefer this entry point
 
 QueryType = Literal[
-    "budget", "simple", "complex", "hallucination_check", "classification"
+    "budget", "simple", "complex", "hallucination_check", "classification", "catalog"
 ]
 
 

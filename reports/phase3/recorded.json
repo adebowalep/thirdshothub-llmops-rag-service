@@ -1,0 +1,11 @@
+{
+ "golden_questions": 30,
+ "recall_at_5_before": 0.844,
+ "recall_at_5_after": 0.889,
+ "questions_improved": 2,
+ "questions_worse": 0,
+ "recorded_answers": 31,
+ "answers_the_completeness_check_would_extend": [
+  "What face material and core does the ThirdShot Labs Nimbus K14 Paddle use, and what does it cost?"
+ ]
+}

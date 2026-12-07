@@ -17,7 +17,8 @@ Schema (per cache entry):
     id          — ``cache:<uuid4_hex>``
     document    — original query string (handy for inspection)
     embedding   — query vector (text-embedding-3-small produces 1536 dims)
-    metadata    — ``{question, response (JSON), created_at (ISO), ttl_s}``
+    metadata    — ``{question, response (JSON), created_at (ISO), ttl_s,
+                  catalog_version}``; a catalog change invalidates the entry
 
 Tuning hooks: ``lookup(threshold=0.85)`` controls how similar a cached
 query must be before it's served (lower = more hits, more false-positive
@@ -38,8 +39,10 @@ import chromadb
 from chromadb.config import Settings as ChromaSettings
 
 from src.cache.guard import conflicts
+from src.catalog import load_catalog
 from src.config import settings
 from src.models import QueryResponse
+from src.rag.completeness import missing_details
 from src.vectordb import embed_query
 
 logger = logging.getLogger(__name__)
@@ -99,6 +102,10 @@ def lookup(question: str, *, threshold: float = 0.85) -> QueryResponse | None:
     if conflicts(question, metadata.get("question", "")):
         logger.info("Cache near-match rejected: different product or attribute")
         return None
+    if metadata.get("catalog_version") not in (None, load_catalog().version):
+        # Answered from a catalog that has since changed.
+        collection.delete(ids=[ids[0]])
+        return None
     ttl_s = int(metadata.get("ttl_s", 0))
     created_at_iso = metadata.get("created_at")
     if ttl_s > 0 and created_at_iso:
@@ -110,6 +117,9 @@ def lookup(question: str, *, threshold: float = 0.85) -> QueryResponse | None:
 
     response_json = metadata["response"]
     cached = QueryResponse.model_validate_json(response_json)
+    if missing_details(question, cached.answer):
+        logger.info("Cache near-match rejected: answer lacks a requested attribute")
+        return None
     return cached.model_copy(update={"cached": True})
 
 
@@ -128,6 +138,7 @@ def store(question: str, response: QueryResponse, *, ttl_s: int = 3600) -> str:
                 "response": response.model_dump_json(),
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "ttl_s": ttl_s,
+                "catalog_version": load_catalog().version,
             }
         ],
     )

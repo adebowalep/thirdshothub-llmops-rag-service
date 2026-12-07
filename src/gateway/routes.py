@@ -12,15 +12,22 @@ the LLM-Guard variant) remain available as standalone wrappers for tests
 and for module-by-module exploration in the curriculum.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from src import metrics
 from src.cache.semantic import lookup as cache_lookup
 from src.cache.semantic import store as cache_store
-from src.gateway.router import route_query
+from src.config import settings
+from src.gateway.controls import require_access, require_budget
+from src.gateway.router import catalog_response, route_query
 from src.guardrails.llm_guard.input_guards import detect_pii, detect_prompt_injection
-from src.guardrails.llm_judge.output_guards import check_hallucination, is_off_topic
+from src.guardrails.llm_judge.output_guards import (
+    check_hallucination,
+    is_off_topic,
+    last_check_unverified,
+    reset_check_status,
+)
 from src.guardrails.redaction import redact_response, redact_text
 from src.guardrails.wrapper import (
     SAFE_BLOCKED_MESSAGE,
@@ -28,6 +35,7 @@ from src.guardrails.wrapper import (
     _safe_response,
 )
 from src.models import QueryResponse
+from src.rag.completeness import missing_details
 from src.spans import ROOT_SPAN, current_trace_id, span
 
 router = APIRouter()
@@ -66,6 +74,17 @@ def _annotate_pii(
     return response.model_copy(update={"blocked_by": "; ".join(notes)})
 
 
+def _complete(question: str, response: QueryResponse) -> QueryResponse:
+    """Append requested catalog attributes the model left out."""
+    if not settings.completeness_check:
+        return response
+    extra = missing_details(question, response.answer)
+    if not extra:
+        return response
+    metrics.increment("answers_completed")
+    return response.model_copy(update={"answer": response.answer + extra})
+
+
 def _traced(response: QueryResponse) -> QueryResponse:
     """Stamp blocked and cached responses with *this* request's trace id.
 
@@ -78,7 +97,7 @@ def _traced(response: QueryResponse) -> QueryResponse:
     return response.model_copy(update={"trace_id": trace_id})
 
 
-@router.post("/query", response_model=QueryResponse)
+@router.post("/query", response_model=QueryResponse, dependencies=[Depends(require_access)])
 def query(request: QueryRequest) -> QueryResponse:
     """Run the full guarded + cached + traced FAQ pipeline.
 
@@ -91,17 +110,21 @@ def query(request: QueryRequest) -> QueryResponse:
     2. ``detect_pii`` — redacts emails, phone numbers, SSNs, credit cards.
        The redacted text is what flows downstream; raw PII never reaches
        the cache, the LLM, or the tracing backend.
-    3. ``cache_lookup`` — returns a cached ``QueryResponse`` if the
+    3. ``catalog_response`` — list, filter, superlative and numeric comparison
+       questions are answered from the catalog with no model call.
+    4. ``cache_lookup`` — returns a cached ``QueryResponse`` if the
        embedding is within the similarity threshold of a prior query.
-    4. ``route_query`` — classify simple/complex, dispatch to the right
+    5. ``route_query`` — classify simple/complex, dispatch to the right
        model, run the traced RAG pipeline, log per-request cost.
-    5. ``check_hallucination`` and ``is_off_topic`` — output guards that
+    6. ``check_hallucination`` and ``is_off_topic`` — output guards that
        block answers citing nonexistent products or veering off-topic.
        A flagged response is **not** cached.
-    6. ``redact_response`` — structural PII is removed from the answer and
+    7. Completeness — requested attributes of named products that the model
+       omitted are appended from the catalog.
+    8. ``redact_response`` — structural PII is removed from the answer and
        source text before they are cached or returned.
-    7. ``cache_store`` — persist the (cleaned-question, response) pair
-       only after the output guards pass.
+    9. ``cache_store`` — persist the (cleaned-question, response) pair
+       only after the output guards actually returned a verdict.
 
     Standalone wrappers (``guarded_route_query`` in ``src.guardrails`` and
     ``cached_route_query`` in ``src.cache``) compose the same pieces in
@@ -125,6 +148,14 @@ def query(request: QueryRequest) -> QueryResponse:
             cleaned, pii_found = detect_pii(request.question)
         root.set_attribute("input.value", cleaned)
 
+        with span("catalog.answer") as current:
+            exact = catalog_response(cleaned)
+            current.set_attribute("catalog.answered", exact is not None)
+        if exact:
+            safe, output_pii = redact_response(exact)
+            return _annotate_pii(_traced(safe), pii_found, output_pii)
+
+        require_budget()  # everything below calls a paid API
         with span("cache.lookup") as current:
             cached = cache_lookup(cleaned)
             current.set_attribute("cache.hit", cached is not None)
@@ -135,6 +166,7 @@ def query(request: QueryRequest) -> QueryResponse:
 
         response = route_query(cleaned, top_k=request.top_k)
 
+        reset_check_status()
         with span("output_guard.hallucination"):
             reason = check_hallucination(response.answer, response.sources)
         if not reason:
@@ -146,9 +178,12 @@ def query(request: QueryRequest) -> QueryResponse:
             reason, _ = redact_text(reason)
             return _traced(_safe_response(SAFE_FILTERED_MESSAGE, blocked_by=reason))
 
-        response, output_pii = redact_response(response)
-        with span("cache.store"):
-            cache_store(cleaned, response)
+        verified = not last_check_unverified()
+        response, output_pii = redact_response(_complete(cleaned, response))
+        # An answer nobody checked is served (fail-open) but never replayed.
+        if verified:
+            with span("cache.store"):
+                cache_store(cleaned, response)
         return _annotate_pii(response, pii_found, output_pii)
 
 
@@ -163,7 +198,7 @@ async def health() -> dict:
     return {"status": "ok"}
 
 
-@router.get("/metrics")
+@router.get("/metrics", dependencies=[Depends(require_access)])
 def service_metrics() -> dict:
-    """Process-local counters (no request content). Unauthenticated."""
+    """Process-local counters (no request content)."""
     return {"counters": metrics.snapshot()}
