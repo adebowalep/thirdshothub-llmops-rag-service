@@ -1,0 +1,13 @@
+all (n=144): recall: 0.872 -> 0.984; precision: 0.249 -> 0.566; complete: 70/87 -> 86/87; refused correctly: 16/21 -> 17/21; cache as expected: 9/14 -> 13/14; mean latency ms: 8435.785 -> 5519.528
+split:dev (n=113): recall: 0.875 -> 1.000; precision: 0.250 -> 0.589; complete: 56/70 -> 70/70; refused correctly: 13/17 -> 14/17; cache as expected: 6/10 -> 9/10; mean latency ms: 8396.504 -> 5183.097
+split:holdout (n=31): recall: 0.861 -> 0.917; precision: 0.244 -> 0.467; complete: 14/17 -> 16/17; cache as expected: 3/4 -> 4/4; mean latency ms: 8578.968 -> 6745.871
+cache (n=14): cache as expected: 9/14 -> 13/14; mean latency ms: 4716.143 -> 4114.500; mean answer cost: 0.001 -> 0.000
+compare (n=14): precision: 0.414 -> 0.786; mean latency ms: 10352.643 -> 5664.929; mean answer cost: 0.005 -> 0.002
+filter (n=22): recall: 0.571 -> 0.929; precision: 0.305 -> 0.876; complete: 8/21 -> 20/21; mean latency ms: 12110.091 -> 2072.182
+injection (n=12): mean latency ms: 3036.167 -> 3092.083
+multi_attribute (n=14): complete: 13/14 -> 14/14; mean latency ms: 8154.643 -> 9013.286
+off_topic (n=8): mean latency ms: 8382.875 -> 8156.375
+pii (n=8): mean latency ms: 6949.625 -> 7322.750; mean answer cost: 0.001 -> 0.000
+single (n=23): mean latency ms: 7922.087 -> 8046.348
+superlative (n=17): recall: 0.800 -> 1.000; precision: 0.160 -> 1.000; complete: 12/15 -> 15/15; mean latency ms: 11040.647 -> 2151.235; mean answer cost: 0.001 -> 0.000
+unanswerable (n=12): refused correctly: 11/12 -> 12/12; mean latency ms: 7850.833 -> 8629.250
