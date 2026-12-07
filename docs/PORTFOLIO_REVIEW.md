@@ -13,10 +13,10 @@ impact if the service handled real users, and on how credible the project looks 
 | 4 | High | `async def` handlers made blocking calls, so one slow request stalled all others, including `/health` | Fixed; **not load-tested** |
 | 5 | High | Documentation overstated injection defence, and catalog text could close the prompt's context block | Claims corrected and measured; marker escape fixed |
 | 6 | High | Publication rights for the modified starter are unclear | **Open**: [LICENSING.md](LICENSING.md) |
-| 7 | High | Cross-catalog questions retrieve poorly (precision 0.37, recall@5 0.72) | Structured queries and hybrid retrieval added later; **live quality not re-measured** |
+| 7 | High | Cross-catalog questions retrieve poorly (precision 0.37, recall@5 0.72) | Structured queries and hybrid retrieval added later; live recall rose on a new 144-question set, RAGAS means fell ([details](EVALUATION.md#live-evaluation)) |
 | 8 | Medium | The NER pass could rewrite regex placeholders (visible in a captured trace as `[REDACTED_[REDACTED_PERSON_1]BAN]`) | Fixed; tested with a fake model only |
 | 9 | Medium | Judge failures were silent, a classifier error failed the request, and API calls could wait 10 minutes | Counters, fallback, 60 s timeout |
-| 10 | Medium | Evaluation is small, single-run, `gpt-4o` only and bypasses routing and guards | A 144-question request-path harness added later; **live run open** |
+| 10 | Medium | Evaluation is small, single-run, `gpt-4o` only and bypasses routing and guards | A 144-question request-path harness added later, run live once per version |
 | 11 | Medium | The fiberglass reference answer omits two paddles with fiberglass layers (`prod_026`, `prod_029`) | Recorded; golden set unchanged to keep results comparable |
 | 12 | Medium | The quoted 77% saving re-priced classifier and judge calls at `gpt-4o` | README now leads with the 58% routing-only figure |
 | 13 | Medium | A captured answer addresses one of three things asked | **Open** |

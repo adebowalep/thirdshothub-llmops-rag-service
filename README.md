@@ -54,7 +54,19 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **47 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **462 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **463 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+
+**Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
+
+| Result | Before | After |
+|---|---|---|
+| Answers containing all required facts | 70 of 87 | **86 of 87** |
+| Product recall | 0.87 | **0.98** |
+| Mean latency | 8.4 s | **5.5 s** |
+| RAGAS faithfulness | **0.92** | 0.89 |
+| RAGAS answer relevancy | **0.81** | 0.76 |
+
+Both RAGAS means **fell**, entirely within questions now answered from the catalog.
 
 **Earlier implementation, measured with real API calls** (one run, 30 questions, `gpt-4o`):
 
@@ -66,7 +78,7 @@ cache validity checks, the evaluation harness and CI.
 | Routing cost saving vs. all `gpt-4o` | **58%**, estimated from logged tokens × list price |
 | Time to first token | **1.1 s** streaming vs. 2.7 s blocking, median of 3 trials |
 
-These scores have **not** been re-measured on the current code. Sources:
+These golden-set scores have **not** been re-measured on the current code. Sources:
 [results and provenance](docs/RESULTS.md).
 
 ## Architecture
@@ -182,8 +194,8 @@ the catalog. This is verified on the recorded answer in a test, not with a new l
 
 **Method.** [144 versioned questions](data/eval/v1/questions.jsonl) go through the real `/query`
 handler with fake models, on both the old and new code. Separately, recorded real rankings are
-rescored, and a paid live run with RAGAS is scripted but **not yet executed**.
-[Full methodology and budget](docs/EVALUATION.md).
+rescored, and one live before/after run with RAGAS was made.
+[Full methodology and results](docs/EVALUATION.md).
 
 ### Retrieval
 
@@ -318,8 +330,10 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 ## Limitations
 
 - Not hosted: there is no public demo.
-- **The current code has not been evaluated with a live model.** Answer quality, latency, cost and the
-  ML guard models are unverified since the earlier measurements.
+- **Superlative answers do not show their evidence.** Only the winning product is attached as a
+  source, which lowered RAGAS faithfulness.
+- Filter answers are terse lists and scored lower on RAGAS answer relevancy.
+- The live comparison is a single run per version, with no significance analysis.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
   the model; it is not answered exactly.
 - Completeness checks that requested values are present, not that the model's statements are right.
@@ -329,7 +343,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Run the live before/after evaluation, with repeats and a paired analysis.
+1. Attach the compared values to superlative answers, then repeat the live runs with a paired analysis.
 2. Reference answers for the 144 questions, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.

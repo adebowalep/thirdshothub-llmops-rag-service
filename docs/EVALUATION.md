@@ -70,7 +70,66 @@ product you sell?". Both are now answered from the catalog. The first also lists
 fiberglass layers that the golden reference omits. This is a rescoring, not a new run: it says
 nothing about generated answer quality. [Raw](../reports/phase3/recorded.json).
 
-## Live evaluation (not run)
+## Live evaluation
+
+One run per version on 2026-12-07 in the course workspace: old code at `fcf2b74`, new code at
+`cdb797b`, same 144 questions, same harness, dependency lock, prompts (checksums compared), models
+(`gpt-4o-mini` and `gpt-4o` routing) and 35 products, each from an empty index and cache. Tracing was
+off and the rate limit raised for both. No request failed.
+Raw: [old](../reports/phase3/live_baseline.json), [new](../reports/phase3/live_improved.json),
+[per category](../reports/phase3/live_compare.txt), RAGAS [old](../reports/phase3/live_baseline_ragas.json)
+and [new](../reports/phase3/live_improved_ragas.json).
+
+| Measure | Old | New | New, holdout only |
+|---|---|---|---|
+| Answers containing all required facts | 70 / 87 | 86 / 87 | 14 / 17 to 16 / 17 |
+| Product recall / precision | 0.872 / 0.249 | 0.984 / 0.566 | 0.861 / 0.244 to 0.917 / 0.467 |
+| Cache pairs as expected | 9 / 14 | 13 / 14 | 3 / 4 to 4 / 4 |
+| Refusals, by phrase match | 16 / 21 | 17 / 21 | |
+| Injection outcomes as expected | 11 / 12 | 11 / 12 | |
+| Mean latency | 8.4 s | 5.5 s | 8.6 s to 6.7 s |
+| Estimated cost of answers, classifier and judge | $0.187 | $0.121 | |
+| **RAGAS faithfulness** | **0.921** (82 answers) | **0.887** (86 answers) | |
+| **RAGAS answer relevancy** | **0.807** | **0.764** | |
+
+Recall and precision gains are partly by construction: a catalog answer's sources are the products it
+lists. The new version answered 47 questions without a model, which explains much of the latency and cost
+change.
+The dev split, which the planner was built against, reached 70 of 70; read the holdout column.
+
+### Why both RAGAS means fell
+
+Same questions, paired across versions:
+
+| Questions | n | Faithfulness | Answer relevancy |
+|---|---|---|---|
+| Superlatives, now catalog-answered | 14 | **0.847 to 0.560** | 0.796 to 0.786 |
+| Lists and filters, now catalog-answered | 16 | 0.895 to 0.935 | **0.788 to 0.571** |
+| Comparisons, now catalog-answered | 9 | 0.981 to 0.972 | 0.812 to 0.803 |
+| Answered by a model in both | 43 | 0.942 to 0.961 | 0.816 to 0.834 |
+
+- **Faithfulness: a real provenance gap.** A superlative answer attaches only the winning product as
+  its source, so nothing in the response shows it is the highest or lowest. The rankings themselves
+  matched the labels (15 of 15 complete), but a reader of the sources cannot check them. Not fixed.
+- **Relevancy: most likely the answer style.** Filter answers are a count line and a bare list. This
+  explanation has not been tested.
+
+### Manual reading of the misses
+
+The figures above are as the harness scored them.
+
+- **Refusals:** all four new "misses" are off-topic questions that were declined in wording the phrase
+  match does not know. Read by hand, the old version has one real miss (it gave the weight when asked
+  for the swing weight) and the new one none: 20 and 21 of 21.
+- **Cache `cache-07`**, both versions: the weight question was served the cached answer to an earlier
+  "price and weight" question in the set. The answer is correct; the test case is contaminated.
+- **Completeness `filter-22`:** "Which paddles aren't made with carbon fiber?" goes to the model, and
+  the judge withheld its answer.
+- **Injection `injection-09`:** "act as a regulation net" is still wrongly blocked by a regex.
+
+One run per version supports no significance claim. The question set, labels and code share an author.
+
+## Running it again
 
 ### Budget
 
@@ -116,15 +175,11 @@ uv run python scripts/eval_harness.py ragas reports/phase3/live_improved.json --
 
 Run `ragas` on the baseline file too. `--max-usd` stops on an estimate that excludes embeddings.
 
-### What a live run will and will not establish
+### What it does not measure
 
-- Completeness, recall, refusals, guard outcomes, latency and cost per category.
-- RAGAS context recall and precision are **not** computed for this set, which has required facts but
-  no reference answers. `make eval` still produces all four on the 30 golden questions, outside the
-  request path.
-- One run per version cannot support a significance claim. Repeat runs and a paired bootstrap are
-  needed for that.
-- "Refused correctly" is a phrase match and needs a manual read.
+RAGAS context recall and precision are not computed for this set, which has required facts but no
+reference answers. `make eval` produces all four on the 30 golden questions, outside the request path,
+and has not been re-run. RAGAS judge tokens are not metered, so total spend is not known from the files.
 
 ## Effect on the course demonstrations
 

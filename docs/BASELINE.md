@@ -32,6 +32,7 @@ were already on `fcf2b74`. They describe an earlier implementation, not this one
 
 ## Not verified at the time of writing
 
-Nothing on `fcf2b74` or later had been re-measured with a live model. Latency, answer quality, the
+When this was written, nothing on `fcf2b74` or later had been re-measured with a live model (a live
+run was made afterwards: [EVALUATION.md](EVALUATION.md#live-evaluation)). Latency, answer quality, the
 DeBERTa and NER models, and cost are unverified for both the baseline and the new code until the
 paid runs in [EVALUATION.md](EVALUATION.md) are executed.

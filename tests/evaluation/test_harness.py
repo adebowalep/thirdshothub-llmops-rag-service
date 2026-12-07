@@ -47,3 +47,18 @@ def test_paid_commands_refuse_without_approval(capsys):
 def test_numbers_are_matched_as_numbers():
     assert harness.has_fact("It costs $159.50.", "159.5")
     assert not harness.has_fact("It costs $89.99.", "8")
+
+
+def test_published_live_ragas_means_match_the_raw_files():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    document = (root / "docs/EVALUATION.md").read_text()
+    for metric, label in (("faithfulness", "faithfulness"), ("answer_relevancy", "answer relevancy")):
+        old, new = (
+            json.loads((root / f"reports/phase3/live_{v}_ragas.json").read_text())["mean"][metric]
+            for v in ("baseline", "improved")
+        )
+        assert f"| **RAGAS {label}** | **{old:.3f}**" in document
+        assert f"**{new:.3f}**" in document
