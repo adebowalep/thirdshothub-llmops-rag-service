@@ -9,7 +9,13 @@ Edge cases handled:
   mtime stop changing.
 - Malformed JSON or schema violations: file moves to ``failed/`` and a
   sibling ``.error.txt`` records why.
-- Duplicate ``product_id``: Chroma's ``upsert`` is idempotent on ID.
+- Duplicate events: an unchanged product is not re-embedded.
+- Updates: a new file for an existing ``product_id`` replaces it; an invalid
+  update is quarantined and the previous version stays.
+- Deletions: only through an explicit event file,
+  ``{"action": "delete", "product_id": "..."}``. Removing a file from the
+  inbox deletes nothing.
+- Files that arrived while the service was down are processed at start-up.
 
 To require a new field on incoming product JSONs, add it to
 ``REQUIRED_FIELDS`` (and to ``FIELD_MAX_LENGTHS`` if it's a string with
@@ -31,7 +37,9 @@ from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
 from src.cache.semantic import clear as clear_answer_cache
-from src.vectordb import add, chunk_product, embed
+from src.catalog.store import read_manifest
+from src.ingestion.sync import delete_product, upsert_product
+from src.vectordb import add, delete, embed, get_collection
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +99,31 @@ def validate_product(product: dict) -> str | None:
     return None
 
 
+_DELETE_KEYS = {"action", "product_id", "reason"}
+
+
+def is_indexed(product_id: str) -> bool:
+    return product_id in get_collection().get(ids=[product_id])["ids"]
+
+
+def _handle_delete(event: dict) -> tuple[str | None, str | None]:
+    """Return ``(product_id, None)`` or ``(None, reason it was rejected)``."""
+    if event["action"] != "delete":
+        return None, f"unknown action {event['action']!r}"
+    if extra := set(event) - _DELETE_KEYS:
+        return None, f"a delete event may not carry other fields: {sorted(extra)}"
+    product_id = event.get("product_id")
+    if not isinstance(product_id, str) or not product_id.strip():
+        return None, "product_id must be a non-empty string"
+    status = delete_product(
+        product_id, delete=delete, clear_cache=clear_answer_cache, indexed=is_indexed
+    )
+    if status == "not_found":
+        return None, f"cannot delete unknown product_id {product_id!r}"
+    logger.info("Delete %s: %s", product_id, status)
+    return product_id, None
+
+
 def _wait_for_stable(
     path: Path, debounce_s: float = 0.5, timeout_s: float = 5.0
 ) -> None:
@@ -125,9 +158,9 @@ def ingest_file(
     failed_dir: Path,
     debounce_s: float = 0.5,
 ) -> str | None:
-    """Validate, chunk, embed, and upsert a single product JSON file.
+    """Apply one inbox file: a product to add or update, or a delete event.
 
-    Returns the ingested ``product_id`` on success, or None on failure
+    Returns the affected ``product_id`` on success, or None on failure
     (the file is moved to ``failed_dir/`` and the reason logged).
     """
     if path.suffix != ".json":
@@ -157,26 +190,48 @@ def ingest_file(
         # Race: file deleted between stat and read; nothing to do.
         return None
 
+    if isinstance(product, dict) and "action" in product:
+        product_id, reason = _handle_delete(product)
+        if reason:
+            _quarantine(path, failed_dir, reason)
+        return product_id
+
     if reason := validate_product(product):
         _quarantine(path, failed_dir, reason)
         return None
 
-    chunks = chunk_product(product)
-    texts = [c["text"] for c in chunks]
-    metadatas = [c["metadata"] for c in chunks]
-    ids = [c["metadata"]["product_id"] for c in chunks]
-    embeddings = embed(texts)
-    add(documents=texts, embeddings=embeddings, metadatas=metadatas, ids=ids)
-
-    # An answer cached before this upsert may say "we don't carry that" or
-    # quote an old price. Drop cached answers so the new data is served.
-    try:
-        clear_answer_cache()
-    except Exception:  # the product is already ingested; don't fail it
-        logger.warning("Could not clear the semantic cache", exc_info=True)
-
-    logger.info("Ingested %s (%d chunk(s))", product["product_id"], len(chunks))
+    status = upsert_product(
+        product, embed=embed, add=add, clear_cache=clear_answer_cache, indexed=is_indexed
+    )
+    logger.info("Ingested %s (%s)", product["product_id"], status)
     return product["product_id"]
+
+
+def sweep_inbox(inbox_dir: Path, failed_dir: Path) -> int:
+    """Apply files that are newer than what the manifest already records.
+
+    Covers files dropped while the service was stopped and ingestion that was
+    interrupted. Oldest first, so the latest version wins. An old file cannot
+    undo a newer update or deletion.
+    """
+    applied = 0
+    for path in sorted(Path(inbox_dir).glob("*.json"), key=lambda p: (p.stat().st_mtime, p.name)):
+        manifest = read_manifest() or {}
+        try:
+            product_id = json.loads(path.read_text())["product_id"]
+            recorded = max(
+                manifest.get("products", {}).get(product_id, {}).get("updated_at", 0.0),
+                manifest.get("deleted", {}).get(product_id, 0.0),
+            )
+            if path.stat().st_mtime <= recorded:
+                continue
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # ingest_file reports and quarantines it
+        try:
+            applied += ingest_file(path, failed_dir=failed_dir, debounce_s=0) is not None
+        except Exception:
+            logger.exception("Unhandled error ingesting %s", path)
+    return applied
 
 
 class IngestionHandler(FileSystemEventHandler):
@@ -199,6 +254,11 @@ class IngestionHandler(FileSystemEventHandler):
             logger.exception("Unhandled error ingesting %s", src_path)
 
     def on_created(self, event: FileSystemEvent) -> None:
+        if not event.is_directory:
+            self._handle(event.src_path)
+
+    def on_modified(self, event: FileSystemEvent) -> None:
+        # A file overwritten in place. Repeated events are no-ops.
         if not event.is_directory:
             self._handle(event.src_path)
 
@@ -233,6 +293,7 @@ def start_observer(
     observer.schedule(handler, str(inbox_dir), recursive=False)
     observer.start()
     logger.info("Watching %s for new product JSONs", inbox_dir)
+    sweep_inbox(inbox_dir, failed_dir)
     return observer
 
 
