@@ -11,12 +11,16 @@ from src.catalog.planner import Filter, Plan
 from src.catalog.store import Catalog
 
 _MAX_LISTED = 25
+_MAX_EVIDENCE_ROWS = 100
 
 
 @dataclass(frozen=True)
 class CatalogAnswer:
     text: str
     product_ids: tuple[str, ...]
+    # What a ranking was computed from, for answers whose own products cannot show it.
+    evidence_title: str = ""
+    evidence: str = ""
 
 
 def scope(plan: Plan, catalog: Catalog) -> list[dict]:
@@ -117,6 +121,28 @@ def _listing(plan: Plan, catalog: Catalog) -> CatalogAnswer:
     return CatalogAnswer("\n".join(lines), tuple(ids))
 
 
+def _comparison_table(plan: Plan, measured: list, attribute: str, direction: str) -> str:
+    """The compared value of every candidate, best first.
+
+    Best-first order means that if the table is cut short, no omitted row could
+    have beaten the ones shown.
+    """
+    index, sign = (0, 1) if direction == "min" else (1, -1)
+    ordered = sorted(
+        measured,
+        key=lambda row: (row[0] is None, sign * row[0][index] if row[0] else 0, row[1]["name"]),
+    )
+    order = "lowest" if direction == "min" else "highest"
+    lines = [
+        f"{LABELS[attribute]} of all {_describe(plan)} in the catalog "
+        f"({len(ordered)}), {order} first:"
+    ]
+    lines += [_line(product, [attribute]) for _, product in ordered[:_MAX_EVIDENCE_ROWS]]
+    if len(ordered) > _MAX_EVIDENCE_ROWS:
+        lines.append(f"{len(ordered) - _MAX_EVIDENCE_ROWS} further rows omitted; none ranks higher.")
+    return "\n".join(lines)
+
+
 def _superlative(plan: Plan, catalog: Catalog) -> CatalogAnswer:
     attribute, direction = plan.superlative
     matched, partial = apply_filters(scope(plan, catalog), plan.filters)
@@ -150,7 +176,12 @@ def _superlative(plan: Plan, catalog: Catalog) -> CatalogAnswer:
     unlisted = len(measured) - len(known)
     if unlisted:
         lines.append(f"{unlisted} products do not list this attribute and were not compared.")
-    return CatalogAnswer("\n".join(lines), tuple(p["product_id"] for p in winners + overlapping))
+    return CatalogAnswer(
+        "\n".join(lines),
+        tuple(p["product_id"] for p in winners + overlapping),
+        evidence_title=_describe(plan),
+        evidence=_comparison_table(plan, measured, attribute, direction),
+    )
 
 
 def _comparison(plan: Plan, catalog: Catalog) -> CatalogAnswer:

@@ -9,7 +9,7 @@ The diagram is in the [README](../README.md#architecture).
 | Size limit, key, rate limit | `src/gateway/controls.py` | Refusals are structured errors |
 | Injection check | `src/guardrails/llm_guard/input_guards.py` | Regex first, DeBERTa on a miss; a hit makes no LLM call |
 | Input PII redaction | same file | Everything downstream sees the redacted question |
-| Exact catalog answer | `src/catalog/planner.py`, `answer.py` | Lists, filters, superlatives, numeric comparisons; returns early |
+| Exact catalog answer | `src/catalog/planner.py`, `answer.py` | Lists, filters, superlatives, numeric comparisons; returns early. Superlatives attach the values compared as a source |
 | Daily cost ceiling | `src/gateway/controls.py` | Before the first paid call |
 | Cache lookup | `src/cache/semantic.py`, `guard.py` | Validity checks; hit returns early |
 | Classification | `src/gateway/classifier.py` | `gpt-4o-mini`; failures route to the larger model |

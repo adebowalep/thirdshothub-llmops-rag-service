@@ -1,0 +1,99 @@
+{
+ "metric": "faithfulness",
+ "judge": "gpt-4o-mini",
+ "date": "2026-12-08",
+ "n": 15,
+ "note": "Same answers as live_improved.json, scored in one session without and with the comparison table. Values to 4 decimals, copied from the workspace terminal and checksum-verified against the result file.",
+ "per_row": [
+  {
+   "id": "superlative-01",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-02",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-03",
+   "first_run": 0.6667,
+   "without": 0.6667,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-04",
+   "first_run": 0.6667,
+   "without": 0.6667,
+   "with": 0.6667
+  },
+  {
+   "id": "superlative-05",
+   "first_run": 0.75,
+   "without": 0.75,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-06",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-07",
+   "first_run": 0.6667,
+   "without": 0.6667,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-08",
+   "first_run": 0.6667,
+   "without": 0.6667,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-09",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-10",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-11",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-12",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-14",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  },
+  {
+   "id": "superlative-15",
+   "first_run": 0.6667,
+   "without": 0.6667,
+   "with": 0.6667
+  },
+  {
+   "id": "superlative-16",
+   "first_run": 0.5,
+   "without": 0.5,
+   "with": 1.0
+  }
+ ]
+}
