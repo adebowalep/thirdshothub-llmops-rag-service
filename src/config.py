@@ -66,6 +66,17 @@ class Settings(BaseSettings):
     # Application
     cost_log_path: str = "data/cost_log.jsonl"
 
+    # Reliability
+    # Per-request timeout for OpenAI calls (the SDK default is 10 minutes).
+    openai_timeout_s: float = 60.0
+    # Block the answer when the hallucination judge itself fails. Off by
+    # default: the judge fails open and the failure is counted in /metrics.
+    judge_fail_closed: bool = False
+    # Hold streamed tokens until output checks pass (safe, but no TTFT gain).
+    stream_buffer_until_checked: bool = False
+    # Restrict retrieval to one category when the question names exactly one.
+    retrieval_category_filter: bool = False
+
     # Guardrails — output-side
     # FactualConsistency NLI scanner's minimum entailment score.
     #
