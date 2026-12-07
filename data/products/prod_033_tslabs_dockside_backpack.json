@@ -1,0 +1,17 @@
+{
+  "product_id": "prod_033",
+  "name": "ThirdShot Labs Dockside Dry-Pocket Backpack",
+  "category": "accessories",
+  "brand": "ThirdShot Labs",
+  "price": 74.5,
+  "description": "The Dockside backpack separates wet gear from dry gear with a roll-top waterproof pocket, and carries two paddles for players who walk or bike to the courts. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "type": "backpack",
+    "paddle_capacity": 2,
+    "compartments": 3,
+    "material": "TPU-coated recycled nylon",
+    "capacity": "22 L",
+    "waterproof_pocket": "roll-top, 4 L"
+  },
+  "care_instructions": "Rinse the waterproof pocket with fresh water and air dry fully before closing. Do not machine wash."
+}

@@ -1,0 +1,21 @@
+{
+  "product_id": "prod_035",
+  "name": "ThirdShot Labs Sunbreak Warm-Up Hoodie",
+  "category": "apparel",
+  "brand": "ThirdShot Labs",
+  "price": 54.5,
+  "description": "The Sunbreak is a midweight brushed-back warm-up hoodie with gusseted underarms so overhead shots stay unrestricted on cool mornings. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "garment_type": "hoodie",
+    "material": "60% organic cotton, 40% recycled polyester",
+    "fit": "relaxed",
+    "size_range": "XS-XXL",
+    "color_options": [
+      "Slate",
+      "Coral"
+    ],
+    "moisture_wicking": false,
+    "thumbholes": true
+  },
+  "care_instructions": "Machine wash cold inside out and tumble dry low. Do not bleach."
+}

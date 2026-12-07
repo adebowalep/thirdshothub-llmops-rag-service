@@ -1,0 +1,19 @@
+{
+  "product_id": "prod_031",
+  "name": "ThirdShot Labs Nimbus K14 Paddle",
+  "category": "paddles",
+  "brand": "ThirdShot Labs",
+  "price": 159.5,
+  "description": "The Nimbus K14 is a hybrid-shape paddle with an aramid-weave face and a 14 mm honeycomb core, built for players who want a quiet, damped feel at the kitchen line. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "weight": "7.9 oz",
+    "grip_size": "4.25 in",
+    "face_material": "Aramid weave",
+    "core": "14 mm polypropylene honeycomb",
+    "shape": "hybrid",
+    "length": "16.2 in",
+    "width": "7.7 in",
+    "edge_guard": "low-profile TPU"
+  },
+  "care_instructions": "Wipe the aramid face with a soft damp cloth after play and keep the paddle in its cover away from heat."
+}

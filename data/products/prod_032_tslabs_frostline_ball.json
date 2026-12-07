@@ -1,0 +1,17 @@
+{
+  "product_id": "prod_032",
+  "name": "ThirdShot Labs Frostline 40 Cold-Weather Ball",
+  "category": "balls",
+  "brand": "ThirdShot Labs",
+  "price": 18.5,
+  "description": "The Frostline 40 is an outdoor ball formulated with a softer polymer blend that resists cracking in cold weather, intended for play between 35 F and 55 F. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "hole_count": 40,
+    "weight": "0.92 oz",
+    "material": "Cold-flex polymer blend",
+    "color": "Safety orange",
+    "pack_size": 6,
+    "play_temperature_range": "35-55 F"
+  },
+  "care_instructions": "Store the balls indoors between sessions and rotate them during long matches. Replace any ball that goes out of round."
+}

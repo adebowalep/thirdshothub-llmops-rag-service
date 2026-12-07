@@ -1,0 +1,16 @@
+{
+  "product_id": "prod_034",
+  "name": "ThirdShot Labs RallyGuard Compression Arm Sleeve",
+  "category": "accessories",
+  "brand": "ThirdShot Labs",
+  "price": 21.5,
+  "description": "The RallyGuard is a graduated compression sleeve for the forearm and elbow, worn for warmth and light support during long sessions. It is not a medical device and does not treat injuries. Fictional ThirdShot Labs demonstration product.",
+  "specifications": {
+    "material": "72% nylon, 28% elastane",
+    "compression": "graduated, light",
+    "sizes": "S, M, L, XL",
+    "pack_size": 1,
+    "uv_protection": "UPF 30"
+  },
+  "care_instructions": "Hand wash cold and lay flat to dry. Do not use fabric softener."
+}
