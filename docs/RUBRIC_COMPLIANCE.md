@@ -1,5 +1,7 @@
 # Rubric compliance matrix
 
+Statuses refer to the submitted version. Evidence was not re-captured after later changes.
+
 Statuses: **V** verified by the stated test or by a run in the course workspace.
 **A** implemented, not exercised as written. Evidence is quoted in `WRITEUP.md`.
 

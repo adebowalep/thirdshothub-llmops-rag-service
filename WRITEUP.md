@@ -1,5 +1,9 @@
 # WRITEUP — ThirdShotHub Production LLM FAQ Service
 
+> **This describes the version submitted to the course.** Later changes (output redaction, streaming
+> safety, reliability fixes) are listed in [docs/PORTFOLIO_REVIEW.md](docs/PORTFOLIO_REVIEW.md), and
+> some limitations below are now addressed there.
+>
 > Evidence between `EVIDENCE` markers is inserted by `make writeup` from files
 > captured in the course workspace. All products added for this project are fictional.
 
