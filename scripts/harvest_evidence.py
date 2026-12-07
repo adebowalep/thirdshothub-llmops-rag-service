@@ -20,13 +20,11 @@ Usage:
 """
 
 import argparse
-import io
 import json
 import subprocess
 import sys
 import time
 import traceback
-from contextlib import redirect_stdout
 from pathlib import Path
 
 import httpx
