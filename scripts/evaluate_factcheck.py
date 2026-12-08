@@ -150,6 +150,26 @@ def compare(results: list[dict], calls: list[dict]) -> dict:
     return found
 
 
+def passes(found: dict) -> bool:
+    """Conditions 3 and 4 of ``RULE``. ``a`` and ``b`` are acceptance rates."""
+    bad, good = found["unsupported"], found["grounded"]
+    return bad["interval"][1] < 0 and good["a"] - good["b"] <= 0.05
+
+
+def mistakes(results: list[dict], calls: list[dict]) -> list[str]:
+    accepts = {c["case"]: c["verdict"] == "SUPPORTED" for c in calls}
+    answers = {c["id"]: c["answer"] for c in load("reserved")}
+    lines = ["| Label | Checker | Decided wrongly by | Answer |", "|---|---|---|---|"]
+    for row in results:
+        if row["id"] not in accepts:
+            continue
+        accepted = accepted_by_b(row["decision"], accepts[row["id"]])
+        if bool(accepted) != (row["label"] == "grounded"):
+            who = "judge" if row["decision"] == "defer" else "checker"
+            lines.append(f"| {row['label']} | {row['decision']} | {who} | {answers[row['id']]} |")
+    return lines
+
+
 def wilson(hits: int, n: int, z: float = 1.96) -> str:
     if not n:
         return "-"
@@ -247,8 +267,16 @@ def report() -> str:
     ]
     if reserved_calls:
         usd = sum(c["usd"] for c in reserved_calls)
-        lines += [f"{len(reserved_calls)} judge calls, ${usd:.3f}.", "",
-                  *comparison_table(compare(reserved, reserved_calls))]
+        lines += [
+            f"{len(reserved_calls)} judge calls, ${usd:.3f}, one per answer. The judge was given "
+            "every record in the answer's categories, not what live retrieval would return, "
+            "which may change its error rates.", "",
+            *comparison_table(compare(reserved, reserved_calls)), "",
+            "Conditions 3 and 4 of the pass rule: "
+            + ("**met**." if passes(compare(reserved, reserved_calls)) else "**not met**."), "",
+            "### Answers the combined system got wrong", "",
+            *mistakes(reserved, reserved_calls),
+        ]
     else:
         lines += ["**Pending.** The judge has not been run on these answers (it is a paid call "
                   "and has not been approved), so conditions 3 and 4 of the pass rule are untested."]

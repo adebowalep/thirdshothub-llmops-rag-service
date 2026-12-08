@@ -82,10 +82,10 @@ python demo/run_demo.py --only 4
 
 ### 8. What was measured (2:25–2:50)
 
-- **Show:** the comparison report, sections 2, 4 and "What this does not show".
+- **Show:** the comparison report, sections 2, 3, 4 and "What this does not show".
 - **Say:** "On 107 prepared answers the checker blocked 47 of 54 false ones and no correct ones, and
-  left the rest to the judge. I wrote those cases myself, and the combined result on them has not
-  been measured yet. On 314 recorded live answers it would have withheld 19, all with real errors.
+  left the rest to the judge. With the judge added, false answers let through fell from 17% to 2%. I
+  wrote those cases myself. On 314 recorded live answers it would have withheld 19, all with real errors.
   It only checks facts in the catalog."
 
 Read the numbers from the report on the day; if they differ from this script, the report wins.
