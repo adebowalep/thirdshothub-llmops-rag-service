@@ -24,6 +24,8 @@ import argparse
 import json
 import os
 import re
+import statistics
+import random
 import sys
 import tempfile
 import time
@@ -370,6 +372,23 @@ def estimate_budget(questions: list[dict], model_requests: dict[str, int]) -> di
     return estimate
 
 
+def paired_difference(before: dict, after: dict, metric: str) -> tuple[int, float, float, float]:
+    """(n, mean change, low, high) over questions scored in both RAGAS files.
+
+    The 95% interval is a seeded bootstrap over questions. It says nothing about
+    how much a repeat of the same run would differ.
+    """
+    first = {row["id"]: row[metric] for row in before["per_row"]}
+    changes = [
+        row[metric] - first[row["id"]] for row in after["per_row"]
+        if row["id"] in first and row[metric] is not None and first[row["id"]] is not None
+    ]
+    changes = [c for c in changes if c == c]  # drop NaN
+    rng = random.Random(0)
+    means = sorted(statistics.mean(rng.choices(changes, k=len(changes))) for _ in range(20000))
+    return len(changes), statistics.mean(changes), means[500], means[19499]
+
+
 def run_live(questions: list[dict], base_url: str, max_usd: float) -> tuple[list[dict], float]:
     import httpx
 
@@ -397,7 +416,7 @@ def run_live(questions: list[dict], base_url: str, max_usd: float) -> tuple[list
                 print(f"Stopped: estimated spend ${spent:.3f} reached the ${max_usd} cap.")
                 break
             if item["category"] == "cache":
-                seeded = ask(item["seed_question"])[1].get("answer")
+                ask(item["seed_question"])
             status, body, latency = ask(item["question"])
             row = {k: item[k] for k in ("id", "category", "split", "question", "expect")}
             row.update(status=status, failed=status != 200, latency_ms=round(latency))
@@ -405,7 +424,7 @@ def run_live(questions: list[dict], base_url: str, max_usd: float) -> tuple[list
                 row.update(_score_live(item, body))
                 if item["category"] != "cache":
                     earlier.add(body["answer"])
-                elif body["cached"] and body["answer"] in earlier and body["answer"] != seeded:
+                elif body["cached"] and body["answer"] in earlier:
                     row["cache_contaminated"] = True
                     row.pop("cache_correct")
             rows.append(row)
