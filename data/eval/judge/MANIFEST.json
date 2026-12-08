@@ -1,0 +1,10 @@
+{
+ "cases": 44,
+ "labels": {
+  "ambiguous": 3,
+  "grounded": 22,
+  "unsupported": 19
+ },
+ "cases_sha256": "500133a3b8dd26581a7b156a2ce71f41ca0c61f94cb99b76611e70f305bfed8f",
+ "label_review": "pending: written by the code's author, no second reviewer"
+}
