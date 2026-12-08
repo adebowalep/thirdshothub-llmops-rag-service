@@ -198,6 +198,7 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
 
     if flag:
         metrics.increment("stream_answers_flagged")
+        metrics.increment(f"stream_answers_flagged:{flag.split(':', 1)[0]}")
         if strict:
             blocked = _safe_response(SAFE_FILTERED_MESSAGE, blocked_by=public_reason(flag))
             yield _sse_event({"type": "done", "response": json.loads(blocked.model_dump_json())})

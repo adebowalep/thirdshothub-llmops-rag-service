@@ -126,6 +126,7 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
         LOGGER.warning(
             "LLM judge returned an unparseable response (%d chars): %s", len(raw), describe(exc)
         )
+        metrics.increment("judge_invalid_responses")
         return _judge_unavailable()
 
     # Log the cost regardless of verdict — we paid for the call.
@@ -140,5 +141,6 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
         reason = parsed.get("reason", "judge marked answer as not supported")
         return f"hallucination: {reason}"
     if verdict != "SUPPORTED":
+        metrics.increment("judge_invalid_responses")
         return _judge_unavailable()
     return None

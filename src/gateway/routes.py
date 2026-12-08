@@ -187,6 +187,7 @@ def query(request: QueryRequest) -> QueryResponse:
                 reason = is_off_topic(response.answer)
         if reason:
             metrics.increment("output_blocked")
+            metrics.increment(f"output_blocked:{reason.split(':', 1)[0]}")
             _record_block(root, reason)
             return _traced(_safe_response(SAFE_FILTERED_MESSAGE, blocked_by=public_reason(reason)))
 
