@@ -1,0 +1,12 @@
+{
+ "version": "v3",
+ "from": "v2",
+ "from_sha256": "68e49b5eec4ee538cad758f8f073bf60e1198d38c372822f459bb47090c8c553",
+ "questions": 94,
+ "questions_sha256": "9fbb6a1634d9b7789bbaa58fc10dff86e6f9fbd6577148961d9ecfe7303cd91c",
+ "changed": {
+  "v2-filter-10": "prod_032 is described as an outdoor ball and costs $18.50. It has no indoor_outdoor field, which is probably why it was missed."
+ },
+ "note": "No recorded run used v3. Its reserved questions are not fresh: v2 runs used them.",
+ "label_review": "pending: no human has approved these labels"
+}

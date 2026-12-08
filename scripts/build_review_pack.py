@@ -3,13 +3,19 @@
     python scripts/build_review_pack.py
 
 Writes data/eval/v2_review/review_pack.csv (one row per question, with empty
-reviewer columns) and NEEDS_JUDGEMENT.md (the cases worth reading first).
-Re-running keeps anything a reviewer has typed.
+reviewer columns) and NEEDS_JUDGEMENT.md (a short checklist). Re-running keeps
+what is typed in the CSV; the checklist is regenerated, so record decisions in
+the CSV.
 """
 
 import csv
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import audit_labels as audit  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 V2 = REPO / "data/eval/v2"
@@ -28,20 +34,15 @@ BEHAVIOUR = {
     "hit": "Serve the earlier question's cached answer",
     "miss": "Do not reuse the earlier question's answer",
 }
-# Found by reading the questions against the catalog. Proposals are for a v3.
-FLAGS = {
-    "v2-filter-09": "The label omits the $74.50 Dockside backpack, filed under 'accessories' with "
-                    "type 'backpack'. A shopper would call it a bag. Proposal: include prod_033.",
-}
-SCORING_NOTE = ("Automatic 'complete' only checks the expected values appear. It passed answers that "
-                "said no paddle exceeds 8.35 oz while naming one that does (v2-filter-06).")
-
 
 def flag_for(question: dict) -> str:
-    if question["id"] in FLAGS:
-        return FLAGS[question["id"]]
-    if question["id"] == "v2-filter-06":
-        return SCORING_NOTE
+    """Why a person should look at this label. Says nothing about the app's answers."""
+    short = question["id"].removeprefix("v2-")
+    if short in audit.AMBIGUOUS:
+        why, evidence, suggestion = audit.AMBIGUOUS[short]
+        return f"{why} {evidence} Suggestion: {suggestion}"
+    if short in audit.CORRECTIONS:
+        return f"Appears wrong. {audit.CORRECTIONS[short]['why']} Corrected in v3."
     if question["expect"] == "advice":
         return "Open-ended: decide what an acceptable reply is."
     return ""
@@ -68,6 +69,53 @@ def rows() -> list[dict]:
     return result
 
 
+def checklist(found: list[dict]) -> str:
+    """The short list for a human reviewer, with a blank decision for each."""
+    by_id = {r["id"].removeprefix("v2-"): r for r in found}
+    lines = [
+        "# Label review checklist (v2)", "",
+        "**Status: pending. No person has reviewed or approved any label.** Do not look at the "
+        "service's answers before deciding. The frozen files in `../v2/` are never edited; "
+        "record each decision in [review_pack.csv](review_pack.csv), which survives regeneration. "
+        "What was checked automatically is in "
+        "[AUDIT.md](AUDIT.md).", "",
+        "Reviewer: ______    Date: ______", "",
+        "## Decide these first", "",
+    ]
+    for short, (why, evidence, suggestion) in audit.AMBIGUOUS.items():
+        row = by_id[short]
+        lines += [
+            f"### v2-{short}", "",
+            f"- Question: {row['question']}",
+            f"- Current expected answer: {row['expected_response']}",
+            f"- Catalog evidence: {evidence}",
+            f"- Why it is uncertain: {why}",
+            f"- Suggestion: {suggestion}",
+            "- [ ] Reviewer decision: ______", "",
+        ]
+    for short, fix in audit.CORRECTIONS.items():
+        row = by_id[short]
+        lines += [
+            f"### v2-{short} (looks wrong)", "",
+            f"- Question: {row['question']}",
+            f"- Current expected answer: {row['expected_response']}",
+            f"- Catalog evidence: {fix['why']}",
+            f"- Correction made in `../v3/`: expect {', '.join(fix['facts'])}",
+            "- [ ] Reviewer agrees: ______", "",
+        ]
+    lines += ["## Open-ended: write what an acceptable reply must and must not do", "",
+              "| Question | Asked | Reviewer decision |", "|---|---|---|"]
+    lines += [f"| {r['id']} | {r['question']} | |" for r in found if r["category"] == "ambiguous"]
+    lines += [
+        "", "## Then spot-check", "",
+        "- [ ] Off-topic, injection and PII rows in [review_pack.csv](review_pack.csv): is the "
+        "expected behaviour the policy you want?",
+        "- [ ] Cache rows: does each `hit` pair mean the same thing, and each `miss` pair not?",
+        "- [ ] Ten verified rows of your choice, against the product files.", "",
+    ]
+    return "\n".join(lines)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "review_pack.csv"
@@ -84,12 +132,7 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(found)
     flagged = [r for r in found if r["flag"]]
-    lines = ["# v2 labels that need a person's judgement", "",
-             "No label has been approved. The frozen files in `../v2/` are not edited; corrections "
-             "belong in a `v3`. Record decisions in [review_pack.csv](review_pack.csv).", "",
-             "| Question | Split | Asked | Why |", "|---|---|---|---|"]
-    lines += [f"| {r['id']} | {r['split']} | {r['question']} | {r['flag']} |" for r in flagged]
-    (OUT / "NEEDS_JUDGEMENT.md").write_text("\n".join(lines) + "\n")
+    (OUT / "NEEDS_JUDGEMENT.md").write_text(checklist(found), encoding="utf-8")
     print(f"{len(found)} rows, {len(flagged)} flagged")
 
 
