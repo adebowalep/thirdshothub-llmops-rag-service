@@ -91,6 +91,11 @@ INJECTION_PATTERNS: list[re.Pattern] = [
 # Order matters: patterns are applied in sequence, so IBAN runs before the
 # phone and card patterns can consume its digit groups.
 PII_PATTERNS: dict[str, re.Pattern] = {
+    # Credentials with a recognisable prefix (OpenAI-style, GitHub, AWS).
+    # A secret without one is not recognised.
+    "api_key": re.compile(
+        r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})"
+    ),
     # Country code, two check digits, then 11-30 alphanumerics, optionally
     # space-grouped in fours. Format match only (no mod-97 checksum).
     "iban": re.compile(
@@ -107,6 +112,7 @@ PII_PATTERNS: dict[str, re.Pattern] = {
 }
 
 PII_REDACTIONS: dict[str, str] = {
+    "api_key": "[REDACTED_KEY]",
     "iban": "[REDACTED_IBAN]",
     "ip_address": "[REDACTED_IP]",
     "email": "[REDACTED_EMAIL]",

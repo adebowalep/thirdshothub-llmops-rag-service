@@ -76,7 +76,7 @@ from src.guardrails.input_guards import (
 # Routes run in a thread pool; the local models and the vault are shared, so
 # scans are serialised.
 _scan_lock = _threading.Lock()
-_REGEX_PLACEHOLDER = _re.compile(r"\[REDACTED_(?:IBAN|IP|EMAIL|PHONE|SSN|CARD)\]")
+_REGEX_PLACEHOLDER = _re.compile(r"\[REDACTED_(?:KEY|IBAN|IP|EMAIL|PHONE|SSN|CARD)\]")
 
 _injection_scanner = PromptInjection()
 _pii_vault = Vault()
