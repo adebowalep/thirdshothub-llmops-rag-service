@@ -1,0 +1,189 @@
+{
+ "n": 30,
+ "per_row": [
+  {
+   "id": "v2-single-02",
+   "category": "single",
+   "faithfulness": 0.25,
+   "answer_relevancy": 0.5738307784387819
+  },
+  {
+   "id": "v2-single-03",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8850549573380451
+  },
+  {
+   "id": "v2-single-05",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7900231345457142
+  },
+  {
+   "id": "v2-single-06",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8013002706778146
+  },
+  {
+   "id": "v2-single-08",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.913008551137215
+  },
+  {
+   "id": "v2-single-09",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8765666810255456
+  },
+  {
+   "id": "v2-single-11",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.835897867866143
+  },
+  {
+   "id": "v2-single-12",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8219594532999418
+  },
+  {
+   "id": "v2-single-14",
+   "category": "single",
+   "faithfulness": 0.0,
+   "answer_relevancy": 0.8895745213054239
+  },
+  {
+   "id": "v2-multi_attribute-02",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7091744083008741
+  },
+  {
+   "id": "v2-multi_attribute-03",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.5860847239174402
+  },
+  {
+   "id": "v2-multi_attribute-05",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7572794105343816
+  },
+  {
+   "id": "v2-multi_attribute-06",
+   "category": "multi_attribute",
+   "faithfulness": 0.75,
+   "answer_relevancy": 0.7511576949431512
+  },
+  {
+   "id": "v2-multi_attribute-08",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8228950454814902
+  },
+  {
+   "id": "v2-compare-03",
+   "category": "compare",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.812804766736147
+  },
+  {
+   "id": "v2-compare-05",
+   "category": "compare",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7766011840606858
+  },
+  {
+   "id": "v2-compare-06",
+   "category": "compare",
+   "faithfulness": 0.6666666666666666,
+   "answer_relevancy": 0.5246195886469625
+  },
+  {
+   "id": "v2-compare-08",
+   "category": "compare",
+   "faithfulness": 0.6666666666666666,
+   "answer_relevancy": 0.797061794937331
+  },
+  {
+   "id": "v2-filter-02",
+   "category": "filter",
+   "faithfulness": 0.5,
+   "answer_relevancy": 0.6233725221968052
+  },
+  {
+   "id": "v2-filter-05",
+   "category": "filter",
+   "faithfulness": 0.6666666666666666,
+   "answer_relevancy": 0.8436754798588684
+  },
+  {
+   "id": "v2-filter-06",
+   "category": "filter",
+   "faithfulness": 0.5,
+   "answer_relevancy": 0.0
+  },
+  {
+   "id": "v2-filter-08",
+   "category": "filter",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.9542059595209199
+  },
+  {
+   "id": "v2-filter-09",
+   "category": "filter",
+   "faithfulness": 0.8333333333333334,
+   "answer_relevancy": 0.7547532186463797
+  },
+  {
+   "id": "v2-filter-11",
+   "category": "filter",
+   "faithfulness": 0.2,
+   "answer_relevancy": 0.8023330503534951
+  },
+  {
+   "id": "v2-filter-12",
+   "category": "filter",
+   "faithfulness": 0.7272727272727273,
+   "answer_relevancy": 0.48504125760265565
+  },
+  {
+   "id": "v2-superlative-02",
+   "category": "superlative",
+   "faithfulness": 0.8888888888888888,
+   "answer_relevancy": 0.8819303832175726
+  },
+  {
+   "id": "v2-superlative-05",
+   "category": "superlative",
+   "faithfulness": 0.8,
+   "answer_relevancy": 0.8182980441034801
+  },
+  {
+   "id": "v2-superlative-06",
+   "category": "superlative",
+   "faithfulness": 0.9090909090909091,
+   "answer_relevancy": 0.893146678030181
+  },
+  {
+   "id": "v2-superlative-08",
+   "category": "superlative",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8312519153714018
+  },
+  {
+   "id": "v2-superlative-09",
+   "category": "superlative",
+   "faithfulness": 0.75,
+   "answer_relevancy": 0.8192002559144046
+  }
+ ],
+ "mean": {
+  "faithfulness": 0.8036195286195286,
+  "answer_relevancy": 0.7544034532669751
+ }
+}
