@@ -46,7 +46,9 @@ def shaped(shape: str) -> set[str]:
 
 
 def outdoor(p: dict) -> bool:
-    return spec(p, "indoor_outdoor") == "outdoor" or "outdoor ball" in p["description"]
+    stated = spec(p, "indoor_outdoor")
+    # Without the field, the description has to call it one ("is an outdoor ball").
+    return stated == "outdoor" if stated else "is an outdoor ball" in p["description"]
 
 
 # The set each filter or superlative question asks for, read from its wording.
