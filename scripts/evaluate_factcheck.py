@@ -37,6 +37,7 @@ import judge_experiment  # noqa: E402
 
 from src.catalog.store import Catalog, read_directory  # noqa: E402
 from src.verification import verify  # noqa: E402
+from src.verification.corrections import corrections_for  # noqa: E402
 
 DATA = REPO / "data/eval/factcheck/v1"
 OUT = REPO / "reports/fact_checker"
@@ -72,7 +73,7 @@ def load(split: str) -> list[dict]:
     return [json.loads(line) for line in text.splitlines()]
 
 
-def check(answer: str) -> dict:
+def check(answer: str, question: str) -> dict:
     started = time.perf_counter()
     report = verify(answer, CATALOG)
     ms = (time.perf_counter() - started) * 1000
@@ -80,7 +81,7 @@ def check(answer: str) -> dict:
         "decision": report.decision,
         "reason": report.block_reason,
         "claims": [[c.kind, c.status, c.reason_code] for c in report.claims],
-        "corrections": report.corrections(),
+        "corrections": corrections_for(report, question, CATALOG),
         "ms": round(ms, 2),
     }
 
@@ -111,13 +112,13 @@ def run() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for split in ("dev", "reserved"):
         write(OUT / f"{split}_results.jsonl",
-              [{**{k: c[k] for k in ("id", "kind", "label")}, **check(c["answer"])}
+              [{**{k: c[k] for k in ("id", "kind", "label")}, **check(c["answer"], c["question"])}
                for c in load(split)])
     write(OUT / "judge_cases_results.jsonl",
-          [{"id": c["id"], "label": c["label"], **check(c["answer"])}
+          [{"id": c["id"], "label": c["label"], **check(c["answer"], c["question"])}
            for c in judge_experiment.load_cases()])
     write(OUT / "recorded_v2_results.jsonl",
-          [{**row, **check(row["answer"])} for row in recorded_answers()])
+          [{**row, **check(row["answer"], row["question"])} for row in recorded_answers()])
     (OUT / "run.json").write_text(json.dumps({
         "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_commit": commit(),

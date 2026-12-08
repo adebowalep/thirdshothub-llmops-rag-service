@@ -38,7 +38,8 @@ Questions the catalog path already answers never reach it: their answers are bui
 | Attribute values and weight ranges | `src/catalog/attributes.py` |
 | Withheld message, redaction, spans, counters | existing modules |
 
-The query planner is not reused: it reads questions, and answers are worded differently.
+The query planner is not used to read answers, which are worded differently from questions. It does
+read the question when choosing which catalog facts to show with a withheld answer.
 
 ## Claims it can check
 
@@ -61,7 +62,8 @@ negative filters, pronouns across paragraphs, and languages other than English.
 ## Results and statuses
 
 Each claim records an id, kind, status, product ids, attribute, the normalised claimed value,
-catalog evidence and a reason code. It never stores the answer's wording.
+catalog evidence, a reason code and, for set and superlative claims, their scope (category, shape,
+brand and numeric limit). It never stores the answer's wording.
 
 | Status | Meaning |
 |---|---|
@@ -81,6 +83,8 @@ catalog evidence and a reason code. It never stores the answer's wording.
 | A list is required to be complete only if it is presented as complete | "Some options include..." is not a claim of completeness |
 | A backpack filed under accessories may or may not be listed as a bag | The catalog and a shopper disagree |
 | A withheld answer shows catalog facts, not a rewrite | No second model call, and nothing new to invent |
+| A fact is shown only if it answers the question ([`corrections.py`](../src/verification/corrections.py)) | A disproved sentence can be about another limit or product than the one asked for |
+| If no fact answers the question, the answer is only withheld | A safe non-answer is better than an unrelated one |
 | `FACT_CHECK=true` by default | It adds no cost; set false to return to the judge alone |
 
 ## Failure handling
@@ -114,7 +118,11 @@ handles the answer, so behaviour falls back to what it was before. The existing 
 [Unit tests](../tests/verification/test_verifier.py) cover the recorded judge failures, units,
 boundaries, ranges, ambiguous and unknown products, catalog changes and odd input.
 [Request tests](../tests/verification/test_request_paths.py) cover both endpoints, caching, strict
-and interactive streaming, the off switch and a failing checker. Neither makes a paid call.
+and interactive streaming, the off switch and a failing checker.
+[Correction tests](../tests/verification/test_corrections.py) cover which facts are shown, and
+[integration scenarios](../tests/integration/test_fact_checker_live.py) run through both endpoints.
+None makes a paid call. The running service was checked once, with injected answers and with the
+real model: [integration report](../reports/integration/FACT_CHECKER_LIVE_VALIDATION.md).
 
 ## Known weaknesses
 

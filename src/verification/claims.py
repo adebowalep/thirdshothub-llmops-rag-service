@@ -23,6 +23,8 @@ class Claim:
     claimed: str = ""  # normalised value, e.g. "8.4 oz" or "max price"
     evidence: str = ""  # from catalog records
     reason_code: str = ""
+    # For rankings and sets: (category, shape, brand[, attribute, op, low, high]).
+    scope: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -54,10 +56,3 @@ class Report:
         if self.decision == "commitment":
             return "unverified_commitment: not stated in the product catalog"
         return None
-
-    def corrections(self, limit: int = 4) -> str:
-        """Catalog facts for the claims that failed, or ""."""
-        facts = dict.fromkeys(c.evidence for c in self.with_status(CONTRADICTED) if c.evidence)
-        if not facts:
-            return ""
-        return "\n\nFrom the catalog:\n" + "\n".join(f"- {fact}" for fact in list(facts)[:limit])

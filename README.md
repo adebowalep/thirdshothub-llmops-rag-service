@@ -54,7 +54,7 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **48 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **679 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **723 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
@@ -394,6 +394,25 @@ make lint check-links results guard-benchmark
 [CI](.github/workflows/ci.yml) runs the same checks and fails if the published results drift from the
 raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
+## Live Fact-Checker Integration Verification
+
+The running service was checked once, on 2026-12-08, in the Udacity workspace
+([report](reports/integration/FACT_CHECKER_LIVE_VALIDATION.md)). The three kinds of evidence are kept
+apart:
+
+| Evidence | Executed | Passing | Failing |
+|---|---|---|---|
+| Real model | 9 requests | 8 | 1 |
+| Injected answers (stand-in model, real application) | 15 scenarios, 19 requests | 19 requests | 0 |
+| Offline tests (mocked models, in CI) | 15 scenarios in `tests/integration/` | 15 | 0 |
+
+- **One real error was caught.** `gpt-4o` said no paddle weighs more than 8.35 oz (one weighs 8.4 oz).
+  The answer was withheld, not cached, and the correct paddle was shown.
+- **The failure:** the cache answered a comparison about power and control with the cached answer to
+  an earlier comparison about weight and price. This is not fixed.
+- **Limits:** one run, not a measure of accuracy. Streaming requests record no fact-check span, and
+  the Phoenix UI was not inspected (spans were read through its API).
+
 ## Limitations
 
 - Not hosted: there is no public demo and no video. A [demo script and runbook](demo/DEMO_RUNBOOK.md)
@@ -407,7 +426,10 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 - Completeness checks that requested values are present, not that the model's statements are right.
 - The evaluation set was written by the author of the code, and one golden reference is incomplete.
 - Single process: embedded Chroma, in-memory limits and counters and a file cost log do not scale out.
-- The cache checks and injection regexes are heuristics.
+- The cache checks and injection regexes are heuristics. A cached answer can be served to a different
+  question about the same products ([observed case](reports/integration/FACT_CHECKER_LIVE_VALIDATION.md)).
+- `/query/stream` records no stage spans or trace id, and if the trace server is unreachable,
+  requests become very slow.
 
 ## Production roadmap
 

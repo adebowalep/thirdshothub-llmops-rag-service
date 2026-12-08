@@ -14,7 +14,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from src.verification import verify  # noqa: E402
+from src.verification import catalog_corrections, verify  # noqa: E402
 
 # A copy: importing the guard package would load its models. A test keeps it equal.
 SAFE_FILTERED_MESSAGE = (
@@ -38,7 +38,7 @@ def main() -> None:
     print(f"\ndecision: {report.decision}    blocked_by: {report.block_reason}")
     if report.block_reason:
         print("\n--- what the caller now receives ---")
-        print(SAFE_FILTERED_MESSAGE + report.corrections())
+        print(SAFE_FILTERED_MESSAGE + catalog_corrections(report, row["question"]))
 
 
 if __name__ == "__main__":

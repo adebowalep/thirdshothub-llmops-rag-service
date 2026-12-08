@@ -143,9 +143,10 @@ class _Checker:
 
     # --- bookkeeping -----------------------------------------------------
 
-    def add(self, kind, status, products=(), attribute="", claimed="", evidence="", code=""):
+    def add(self, kind, status, products=(), attribute="", claimed="", evidence="", code="", scope=()):
         self.claims.append(Claim(
-            f"c{len(self.claims) + 1}", kind, status, tuple(products), attribute, claimed, evidence, code
+            f"c{len(self.claims) + 1}", kind, status, tuple(products), attribute, claimed, evidence, code,
+            scope,
         ))
 
     def use(self, start: int, end: int) -> None:
@@ -414,6 +415,7 @@ class _Checker:
             self.add("superlative", INSUFFICIENT, [product_id], attribute, claimed, code="borderline_category")
             return True
         label = " ".join(filter(None, [brand, shape, category]))
+        found = (category, shape, brand)
         sign = 1 if direction == "min" else -1
         ranges = {p["product_id"]: tuple(sorted((sign * r[0], sign * r[1])))
                   for p in pool if (r := numeric_range(p, attribute))}
@@ -422,11 +424,11 @@ class _Checker:
                  f"{self.fact(best, attribute)}") if best else ""
         if product_id not in {p["product_id"] for p in pool}:
             self.add("superlative", CONTRADICTED, [product_id], attribute, claimed,
-                     f"{product['name']} is not in {label}. {truth}".strip(), "outside_scope")
+                     f"{product['name']} is not in {label}. {truth}".strip(), "outside_scope", scope=found)
         elif product_id not in ranges:
             self.add("superlative", INSUFFICIENT, [product_id], attribute, claimed, code="not_in_catalog")
         elif any(high < ranges[product_id][0] for i, (_, high) in ranges.items() if i != product_id):
-            self.add("superlative", CONTRADICTED, [product_id], attribute, claimed, truth, "wrong_ranking")
+            self.add("superlative", CONTRADICTED, [product_id], attribute, claimed, truth, "wrong_ranking", scope=found)
         elif all(low >= ranges[product_id][1] for i, (low, _) in ranges.items() if i != product_id):
             self.add("superlative", SUPPORTED, [product_id], attribute, claimed, truth)
         else:
@@ -436,7 +438,10 @@ class _Checker:
     # --- thresholds: single products, denials, counts and lists ----------
 
     def parse_bound(self, sentence: str):
-        """``(attribute, test(range) -> yes/partly/no, label, span)`` or None."""
+        """``(attribute, test(range) -> yes/partly/no, label, span, limit)`` or None.
+
+        ``limit`` is ``(attribute, below/above/between, low, high)``, as the planner words it.
+        """
         between = _BETWEEN.search(sentence)
         match = between or _BOUND.search(sentence)
         if not match:
@@ -452,12 +457,15 @@ class _Checker:
         factor = 16.0 if unit.startswith("lb") else 1.0
         if between:
             low, high = _number(match["low"]) * factor, _number(match["high"]) * factor
+            limit = (attribute, "between", low, high)
             full = lambda r: low <= r[0] and r[1] <= high
             some = lambda r: r[1] >= low and r[0] <= high
         else:
             value = _number(match["value"]) * factor
             inclusive = op in ("at most", "up to", "no more than", "at least")
-            if op in ("under", "below", "less than", "cheaper than", "lighter than", "at most", "up to", "no more than"):
+            below = op in ("under", "below", "less than", "cheaper than", "lighter than", "at most", "up to", "no more than")
+            limit = (attribute, "below" if below else "above", value, value)
+            if below:
                 full = lambda r: r[1] <= value if inclusive else r[1] < value
                 some = lambda r: r[0] <= value if inclusive else r[0] < value
             else:
@@ -467,13 +475,13 @@ class _Checker:
         def test(bounds):
             return "no" if bounds is None or not some(bounds) else "yes" if full(bounds) else "partly"
 
-        return attribute, test, match.group(), match.span()
+        return attribute, test, match.group(), match.span(), limit
 
     def check_bound(self, sentence: str, offset: int, listed: list[Mention]) -> bool:
         parsed = self.parse_bound(sentence)
         if not parsed:
             return False
-        attribute, test, label, (start, end) = parsed
+        attribute, test, label, (start, end), limit = parsed
         category, shape = self.scope_of(sentence, offset)
         here = self.mentions_in(offset, offset + len(sentence))
         denial = re.search(
@@ -507,13 +515,16 @@ class _Checker:
         scope = " ".join(filter(None, [brand, shape, category]))
         names = ", ".join(self.fact(i, attribute) for i in full) or "none"
         truth = f"{scope.capitalize()} {label}: {names}"
+        if partly:  # a listed range crosses the limit, or the category is arguable
+            truth += f"; may also qualify: {', '.join(self.fact(i, attribute) for i in partly)}"
+        found = (category, shape, brand, *limit)
         self.use(offset + start, offset + end)
 
         if denial and not only:
             self.use(offset + denial.start(), offset + denial.end())
             status = CONTRADICTED if full else INSUFFICIENT if partly else SUPPORTED
             self.add("denial", status, full, attribute, f"no {scope} {label}", truth,
-                     "false_denial" if full else "")
+                     "false_denial" if full else "", found)
             return True
         if _NEGATION.search(sentence):
             return False
@@ -531,7 +542,7 @@ class _Checker:
             self.use(offset + count.start(), offset + count.end())
             right = len(full) <= n <= len(full) + len(partly)
             self.add("count", SUPPORTED if right else CONTRADICTED, full, attribute, f"{n} {scope} {label}",
-                     truth, "" if right else "wrong_count")
+                     truth, "" if right else "wrong_count", found)
         complete = (bool(only) or bool(items) and bool(_COMPLETE_LEAD.search(sentence))
                     and not _PARTIAL_LEAD.search(sentence))
         if only:
@@ -539,10 +550,11 @@ class _Checker:
         said = {m.product_id for m in self.mentions}
         missing = [i for i in full if i not in items and i not in said]
         if complete and items and missing:
-            self.add("listing", CONTRADICTED, missing, attribute, f"all {scope} {label}", truth, "omitted_match")
+            self.add("listing", CONTRADICTED, missing, attribute, f"all {scope} {label}", truth,
+                     "omitted_match", found)
         elif items and not wrong:
             status = SUPPORTED if all(verdicts[i] == "yes" for i in items) else INSUFFICIENT
-            self.add("listing", status, items, attribute, f"{scope} {label}", truth)
+            self.add("listing", status, items, attribute, f"{scope} {label}", truth, scope=found)
         return True
 
     def list_after(self, line_end: int) -> list[Mention]:

@@ -55,7 +55,7 @@ from src.rag.completeness import missing_details
 from src.rag.generator import render_system_prompt
 from src.rag.retriever import confidence_of, retrieve
 from src.safe_log import log_failure
-from src.verification import check_catalog_claims
+from src.verification import catalog_corrections, check_catalog_claims
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -206,7 +206,7 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
         metrics.increment("stream_answers_flagged")
         metrics.increment(f"stream_answers_flagged:{flag.split(':', 1)[0]}")
         if strict:
-            corrections, _ = redact_text(report.corrections() if report else "")
+            corrections, _ = redact_text(catalog_corrections(report, question))
             message = SAFE_FILTERED_MESSAGE + corrections
             blocked = _safe_response(message, blocked_by=public_reason(flag))
             yield _sse_event({"type": "done", "response": json.loads(blocked.model_dump_json())})
