@@ -26,6 +26,7 @@ specifically marked as subject to that licence. The text names version 3.0 and l
 3. If permitted: keep `LICENSE.txt` and [ATTRIBUTION.md](ATTRIBUTION.md), and consider removing
    `INSTRUCTIONS.md` and `WRITEUP.template.md`, which are course material rather than engineering.
 4. If not permitted: publish an independent rewrite, or only your own analysis and original modules,
-   in a separate repository.
+   in a separate repository. A public case study in your own words (design, measurements, mistakes)
+   with no starter code or course text is the lower-risk way to show the work meanwhile.
 
 No licence is granted by this repository for the starter material.

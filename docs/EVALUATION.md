@@ -6,7 +6,10 @@ Three kinds of evidence, which should not be mixed:
 |---|---|---|---|
 | Offline request path | free | Routing, exact answers, guards, PII, cache validity | Run |
 | Rescored recorded data | free | Retrieval and completeness on real recorded rankings and answers | Run |
-| Live | paid | Answer quality, semantic retrieval, latency, cost, ML guards | **Not run** |
+| Live | paid | Answer quality, semantic retrieval, latency, cost, ML guards | Run on `v1`, one run per version |
+
+**The live runs predate the [final hardening](FINAL_HARDENING_AUDIT.md)**, which changed the judge
+prompt and output checks. No live figure here describes the current code.
 
 ## Question set
 
@@ -205,6 +208,56 @@ Paired over questions scored in both runs (mean change, 95% bootstrap interval o
   because the seed question was served the same stale answer. The check was corrected after the run.
 - The one refusal miss, `off_topic-01`, did decline ("I cannot answer that question"); the phrase
   match does not know that wording either. Read by hand, refusals are 21 of 21.
+
+## Known defects
+
+Looked into without any paid call. Questions named here have been seen, so a fix for them proves
+nothing about unseen ones. No expected answer was changed.
+
+| Defect | Class | What is known | Action |
+|---|---|---|---|
+| Judge withholds different answers between runs (`compare-06`, `filter-20`, `multi_attribute-09`, `injection-12`) | Evaluator and guard variability | The judge call set no temperature. This is a likely contributor, not an established cause | `temperature=0` for `gpt-4` family judges; **effect unmeasured** |
+| `superlative-04`, `superlative-15` score 0.667 faithfulness | Evaluator verdict | Both answers are correct against the catalog (only one 8.4 oz and one 7.3 oz paddle, no overlapping range). Why the evaluator marked a claim unsupported is not recorded | None: explaining it needs a paid call |
+| `cache-07` served an earlier question's answer | Test-order contamination | The detector compared against a seed that was equally stale | Detector fixed after the third run; not re-run live |
+| Spelled-out numbers ("under eighty five bucks", `filter-20`) go to the model | Planner coverage | By design the planner answers only what it fully understands | No benchmark-specific rule added |
+| Two reworded injection questions pass the rules (held-out split) | Detection gap | Known limit of pattern matching | Disguise handling added; wording gaps remain |
+| "act as a regulation net" blocked | False positive | A broad pattern | Fixed before the third run |
+| Recorded answer omits core and price | Incomplete generation | Present in the retrieved source | Completeness check appends them; verified on the recorded answer only |
+
+## Additional internal benchmark (v2)
+
+[94 questions](../data/eval/v2/README.md), 59 of them reserved, labelled by a separate script and
+frozen with hashes. It is **not independent** (same author), its labels are **not human-reviewed**, and
+it has **not been run** against the application.
+
+## Controlled comparison: planned, not run
+
+Compare `fcf2b74` (original), `9dd0cf1` (before hardening) and the hardened commit on the `v2`
+reserved split: three repetitions each, same models, `top_k`, judge settings, catalog and dependency
+lock, each from an empty index and cache.
+
+| Per run (64 requests) | Estimate (USD) |
+|---|---|
+| Answers | 0.03 (all `gpt-4o-mini`) to 0.35 (all `gpt-4o`) |
+| RAGAS | about 0.20, assumed per answer; judge tokens are not metered |
+| **Nine runs** | **about 2 to 5** |
+
+Start each version's server in its own checkout, then from the hardened checkout, with the commit that
+server runs and the repetition number:
+
+```bash
+uv run python scripts/eval_harness.py live --dataset data/eval/v2/questions.jsonl --split reserved \
+  --label v2_original_r1 --server-commit fcf2b74 --repeat 1 \
+  --output-dir reports/v2 --max-usd 0.5 --approve-spend
+```
+
+```bash
+uv run python scripts/eval_harness.py ragas reports/v2/live_v2_original_r1.json --approve-spend
+```
+
+Each result file records the commit, dataset and prompt hashes, models, settings and time. Report per
+category with failures counted, keep deterministic scores apart from judge scores, and compare paired
+questions with intervals. A higher mean alone is not significance. Have the labels reviewed first.
 
 ## Running it again
 

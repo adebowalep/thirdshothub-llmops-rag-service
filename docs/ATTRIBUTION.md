@@ -143,6 +143,19 @@ Starter files changed in this phase include `src/rag/retriever.py`, `src/ingesti
 `src/optimization/routes.py`, `scripts/load_data.py` and four existing tests whose expectations
 changed with the behaviour.
 
+## Final hardening
+
+New files:
+
+- `data/eval/v2/` and `data/security/injection_cases.jsonl`
+- `demo/` (all files)
+- `docs/FINAL_HARDENING_AUDIT.md`
+- `scripts/build_eval_v2.py`, `injection_report.py`, `trace_policy_evidence.py`
+- `src/guardrails/answer_checks.py`
+- `src/safe_log.py`
+- `src/tracing/otlp.py` and `safe_export.py`
+- the tests listed in the audit
+
 ## Third-party models and data
 
 Guard models are downloaded at run time and carry their own licences; `dslim/bert-base-NER` is used

@@ -54,7 +54,7 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **48 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **491 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **528 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
@@ -69,7 +69,8 @@ cache validity checks, the evaluation harness and CI.
 Neither RAGAS difference is distinguishable from zero (paired 95% intervals). A first version of the
 new code lowered both (0.89 and 0.76); the causes were fixed and the run repeated
 ([history](docs/EVALUATION.md#third-run-after-the-fixes)). The fixes were written against these
-questions.
+questions. These runs predate the [final hardening](docs/FINAL_HARDENING_AUDIT.md), which changed
+the judge prompt and output checks and has not been run live.
 
 **Earlier implementation, measured with real API calls** (one run, 30 questions, `gpt-4o`):
 
@@ -240,12 +241,13 @@ The live dashboard, a later snapshot of the same log (132 calls):
 | Access | API keys; without keys, only direct local requests | Per-process limits; no user accounts |
 | Spend | Rate limit and daily ceiling on logged cost | Excludes embeddings; concurrent requests can overshoot |
 | Injection check | 16 regex patterns, then a DeBERTa classifier | Regexes alone caught 0 of 8 paraphrased, translated or obfuscated test attacks, and blocked 2 of 6 benign questions |
-| Context markers | Catalog text is framed as data; embedded markers are stripped | Does not stop the model following text inside the block |
+| Catalog text | Instruction-like products are quarantined; text is framed as data; the model has no tools | Does not stop the model following wording the rules miss |
 | Input PII | Regex and NER redaction before the LLM, cache and traces | Not a guarantee for names or addresses |
 | Output PII | Structural patterns removed from answers, sources and streams | Names and addresses are not scanned |
-| Output judge | LLM groundedness check; off-topic model. Unverified answers are not cached | Fails open by default; can be wrong ([observed case](evidence/finding_judge_false_positive.json)) |
+| Output judge | Prompt-leak check; LLM groundedness check; off-topic model. Unverified answers are not cached | Fails open by default; can be wrong ([observed case](evidence/finding_judge_false_positive.json)) |
 
-Details and the test method: [docs/SECURITY.md](docs/SECURITY.md).
+On a labelled set of 32 attacks and 14 benign questions, the current rules catch 17 and block none
+of the benign; DeBERTa was not run on it. Details and the test method: [docs/SECURITY.md](docs/SECURITY.md).
 
 ### Catalog synchronisation, caching and streaming
 
@@ -256,12 +258,15 @@ Details and the test method: [docs/SECURITY.md](docs/SECURITY.md).
 - **Cache:** 0.85 cosine similarity and a 1 h TTL. A hit is rejected if the products, filters,
   direction or requested attributes differ, or the catalog has changed.
 - **Streaming:** `POST /query/stream` sends redacted tokens as Server-Sent Events. By default the
-  groundedness verdict arrives *after* the text. `STREAM_BUFFER_UNTIL_CHECKED=true` holds tokens
-  until checks pass and gives up the latency benefit.
+  groundedness verdict arrives *after* the text. Strict mode (`STREAM_BUFFER_UNTIL_CHECKED=true`,
+  recommended for anything sensitive) holds everything until checks pass, withholds the answer if the
+  judge is unavailable, and gives up the latency benefit.
 
 ### Observability
 
-Stage spans in Phoenix (`make show-traces` exports them), per-call cost in a JSONL log, and
+Stage spans in Phoenix (`make show-traces` exports them) carry metadata, not text: an allowlist is
+applied to every span at export ([telemetry policy](docs/SECURITY.md#telemetry-policy)). Also a
+per-call cost JSONL log, and
 `GET /metrics` counters for events that would otherwise be silent: judge failures, classifier
 fallbacks, blocked requests and stream errors. In 30 captured traces the local off-topic model was
 the largest share of request time at 27.6% ([trace export](evidence/trace_summary.md)).
@@ -332,7 +337,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Limitations
 
-- Not hosted: there is no public demo.
+- Not hosted: there is no public demo and no recording. A [demo script and runbook](demo/DEMO_RUNBOOK.md)
+  are ready to run.
 - The live comparison is one run per version. Model and judge output varies between runs: three
   answers given in one run were withheld by the judge in the next.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
@@ -344,8 +350,9 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Repeat each live run several times to measure variation, and examine what the judge withholds.
-2. Reference answers for the 144 questions, and questions written by someone else.
+1. Review the [v2 benchmark](data/eval/v2/README.md) labels, then run the planned three-repetition
+   comparison.
+2. Reference answers, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.
 5. Per-user identities and keys in place of static API keys.
@@ -353,7 +360,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 ## Documentation
 
 [Evaluation](docs/EVALUATION.md) · [Baseline](docs/BASELINE.md) · [Results](docs/RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) ·
-[Engineering review](docs/PORTFOLIO_REVIEW.md) · [Attribution](docs/ATTRIBUTION.md) ·
+[Engineering review](docs/PORTFOLIO_REVIEW.md) · [Final hardening audit](docs/FINAL_HARDENING_AUDIT.md) ·
+[Demo](demo/DEMO_RUNBOOK.md) · [Attribution](docs/ATTRIBUTION.md) ·
 [Licensing](docs/LICENSING.md) · [Course writeup](WRITEUP.md)
 
 ## Attribution
