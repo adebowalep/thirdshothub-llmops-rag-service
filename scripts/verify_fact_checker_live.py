@@ -390,12 +390,14 @@ def launches(provider: Provider, groups: list, secrets: list[str], run_group) ->
         try:
             found = []
             for item in items:
+                # A fault scenario has an id; a live request is a tuple starting with its name.
+                name = item[0] if isinstance(item, tuple) else item.id
                 try:
                     found += run_group(item, server)
                 except Exception as exc:  # recorded, and the rest still run
-                    found.append({"scenario": getattr(item, "id", item[0]), "question": "",
-                                  "answer": "", "problems": [f"runner error: {type(exc).__name__}: {exc}"]})
-                print(f"  {getattr(item, 'id', item[0])}: done")
+                    found.append({"scenario": name, "question": "", "answer": "",
+                                  "problems": [f"runner error: {type(exc).__name__}: {exc}"]})
+                print(f"  {name}: done", flush=True)
             try:
                 traces.append({"strict": strict, **read_traces(found, secrets)})
             except Exception as exc:

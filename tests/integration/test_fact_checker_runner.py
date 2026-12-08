@@ -85,3 +85,19 @@ def test_live_mode_spends_nothing_without_approval(monkeypatch, capsys):
     monkeypatch.setattr(runner, "run_live", lambda *_: pytest.fail("must not run"))
     runner.main()
     assert "Nothing sent" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("item", [("live-name", "/query", False, "q"),
+                                  runner.suite.Scenario("scenario-id", "correct", [])])
+def test_launches_name_both_kinds_of_work(item, monkeypatch, tmp_path):
+    """The first run against the real app crashed here, on a scenario."""
+    monkeypatch.setattr(runner, "copy_project", lambda: tmp_path)
+    monkeypatch.setattr(runner, "Server", lambda *_: type("S", (), {"stop": lambda self: None})())
+    monkeypatch.setattr(runner, "read_traces", lambda *_: {})
+
+    def fail(*_):
+        raise RuntimeError("boom")
+
+    records, _ = runner.launches(None, [(False, [item])], [], fail)
+    assert records[0]["scenario"] in ("live-name", "scenario-id")
+    assert records[0]["problems"] == ["runner error: RuntimeError: boom"]
