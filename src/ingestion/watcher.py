@@ -36,6 +36,7 @@ from threading import Event
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
+from src.guardrails.input_guards import detect_prompt_injection
 from src.cache.semantic import clear as clear_answer_cache
 from src.catalog.store import read_manifest
 from src.ingestion.sync import delete_product, upsert_product
@@ -152,6 +153,31 @@ def _quarantine(path: Path, failed_dir: Path, reason: str) -> Path:
     return destination
 
 
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _strings(key)
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+
+
+def _instruction_like(product: dict) -> str | None:
+    """Reject catalog text written to steer the model.
+
+    Catalog text is placed in the prompt and shown to the judge, so a product
+    file is untrusted input. This catches known phrasings only; the prompt's
+    data markers remain the other line of defence.
+    """
+    for text in _strings(product):
+        if detect_prompt_injection(text):
+            return "rejected: a field contains instruction-like text (possible prompt injection)"
+    return None
+
+
 def ingest_file(
     path: Path,
     *,
@@ -196,7 +222,7 @@ def ingest_file(
             _quarantine(path, failed_dir, reason)
         return product_id
 
-    if reason := validate_product(product):
+    if reason := validate_product(product) or _instruction_like(product):
         _quarantine(path, failed_dir, reason)
         return None
 
