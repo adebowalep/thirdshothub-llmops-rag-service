@@ -54,19 +54,22 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **48 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **490 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **491 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
 | Result | Before | After |
 |---|---|---|
-| Answers containing all required facts | 70 of 87 | **86 of 87** |
-| Product recall | 0.87 | **0.98** |
-| Mean latency | 8.4 s | **5.5 s** |
-| RAGAS faithfulness | **0.92** | 0.89 |
-| RAGAS answer relevancy | **0.81** | 0.76 |
+| Answers containing all required facts | 70 of 87 | **84 of 87** |
+| Product recall | 0.87 | **0.96** |
+| Mean latency | 8.4 s | **5.2 s** |
+| RAGAS faithfulness | 0.92 | 0.95 |
+| RAGAS answer relevancy | 0.81 | 0.80 |
 
-Both RAGAS means **fell**, entirely within questions now answered from the catalog.
+Neither RAGAS difference is distinguishable from zero (paired 95% intervals). A first version of the
+new code lowered both (0.89 and 0.76); the causes were fixed and the run repeated
+([history](docs/EVALUATION.md#third-run-after-the-fixes)). The fixes were written against these
+questions.
 
 **Earlier implementation, measured with real API calls** (one run, 30 questions, `gpt-4o`):
 
@@ -194,7 +197,7 @@ the catalog. This is verified on the recorded answer in a test, not with a new l
 
 **Method.** [144 versioned questions](data/eval/v1/questions.jsonl) go through the real `/query`
 handler with fake models, on both the old and new code. Separately, recorded real rankings are
-rescored, and one live before/after run with RAGAS was made.
+rescored, and live before/after runs with RAGAS were made.
 [Full methodology and results](docs/EVALUATION.md).
 
 ### Retrieval
@@ -330,13 +333,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 ## Limitations
 
 - Not hosted: there is no public demo.
-- Superlative answers lowered RAGAS faithfulness in the live run because only the winner was attached
-  as a source. The compared values are now attached, and re-scoring those 15 answers raised their
-  faithfulness from 0.572 to 0.956. The full RAGAS run has not been repeated
-  ([details](docs/EVALUATION.md#re-score-of-the-superlative-answers)).
-- Filter answers scored lower on RAGAS answer relevancy as terse lists. They now open with a
-  sentence, which **has not been re-scored**.
-- The live comparison is a single run per version, with no significance analysis.
+- The live comparison is one run per version. Model and judge output varies between runs: three
+  answers given in one run were withheld by the judge in the next.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
   the model; it is not answered exactly.
 - Completeness checks that requested values are present, not that the model's statements are right.
@@ -346,7 +344,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Repeat the full live runs on the current code with a paired analysis.
+1. Repeat each live run several times to measure variation, and examine what the judge withholds.
 2. Reference answers for the 144 questions, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.
