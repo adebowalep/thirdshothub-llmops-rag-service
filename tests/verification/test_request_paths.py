@@ -1,7 +1,9 @@
 """The fact-checker inside POST /query and /query/stream. The model is faked."""
 
 import json
+import runpy
 from contextlib import contextmanager
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -117,3 +119,11 @@ def test_verified_stream_is_delivered_without_the_judge(strict, monkeypatch):
     tokens, done, judged = _stream(TRUE, strict, monkeypatch)
     assert tokens == TRUE and done["blocked_by"] is None
     judged.assert_not_called()
+
+
+def test_demo_scene_quotes_the_service_message_and_still_blocks(capsys):
+    path = Path(__file__).resolve().parents[2] / "demo/fact_check_scene.py"
+    scene = runpy.run_path(str(path))
+    assert scene["SAFE_FILTERED_MESSAGE"] == SAFE_FILTERED_MESSAGE
+    scene["main"]()
+    assert "blocked_by: catalog_contradiction: false_denial" in capsys.readouterr().out

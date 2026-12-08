@@ -1,5 +1,7 @@
 # Demo runbook
 
+For narration and screen recording see [RECORDING_GUIDE.md](RECORDING_GUIDE.md).
+
 Run this where the project already has its environment and key, such as the course workspace. It
 needs no GPU. Do not host it publicly: see [licensing](../docs/LICENSING.md).
 
@@ -43,10 +45,21 @@ Scenario 3 asks a catalog question before and after, so it costs only the two em
 | 3 Ingestion | The demo ball appears as cheapest, then disappears after the delete |
 | 4 Guardrail | Refusal text and `blocked_by=prompt_injection: ...` |
 
+## Fact-check scene
+
+No key, server or spend needed:
+
+```bash
+python demo/fact_check_scene.py
+```
+
+It runs the real checker on a wrong answer recorded in `reports/v2`. Check: two `CONTRADICTED`
+lines, `blocked_by: catalog_contradiction: false_denial`, and a correction naming the 8.4 oz paddle.
+
 ## Scenario 5: observability
 
 In Phoenix, open the trace whose id scenario 2 printed. Expect the stage spans (`retrieval`,
-`generation`, `output_guard.hallucination` and others) with durations, `llm.model_name`, token counts
+`generation`, `output_guard.fact_check`, `output_guard.hallucination` and others) with durations, `llm.model_name`, token counts
 and `rag.cost_usd`.
 
 Then confirm the policy: no span should have `input.value`, `output.value` or message attributes.
