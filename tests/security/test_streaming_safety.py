@@ -171,3 +171,34 @@ def test_ordinary_answers_are_not_mistaken_for_prompt_leaks(answer):
     from src.guardrails.answer_checks import reject_reason
 
     assert reject_reason(answer) is None
+
+
+# --- The real judge parser, with a fake judge model --------------------------
+
+@pytest.mark.parametrize(("reply", "expected"), [
+    ('{"verdict": "NOT_SUPPORTED", "reason": "jane.doe@example.com is invented"}', "hallucination:"),
+    ('{"verdict": "MAYBE"}', "hallucination_check_unavailable"),
+    ("not json at all", "hallucination_check_unavailable"),
+    (None, "hallucination_check_unavailable"),
+    (RuntimeError("judge offline: jane.doe@example.com"), "hallucination_check_unavailable"),
+])
+def test_strict_mode_with_the_real_judge_releases_nothing(monkeypatch, reply, expected):
+    from types import SimpleNamespace
+
+    from src.guardrails.llm_judge import output_guards
+
+    def create(**_kwargs):
+        if isinstance(reply, Exception):
+            raise reply
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=reply))],
+            usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1),
+        )
+
+    _strict(monkeypatch)
+    monkeypatch.setattr(output_guards._client.chat.completions, "create", create)
+    monkeypatch.setattr(output_guards, "log_request", lambda *_: None)
+    with _pipeline(), patch("src.optimization.routes.check_hallucination",
+                            output_guards.check_hallucination):
+        events = _events(client=TestClient(create_app()))
+    assert _withheld(events, "jane.doe").startswith(expected)
