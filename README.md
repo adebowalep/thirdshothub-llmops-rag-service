@@ -28,7 +28,7 @@ passages with every answer. The engineering work is in what surrounds the model 
 
 | Challenge | How it is handled |
 |---|---|
-| Answers must come from the catalog | Hybrid retrieval, sources returned, an LLM groundedness judge |
+| Answers must come from the catalog | Hybrid retrieval, sources returned, claims checked against product records, an LLM groundedness judge |
 | "Cheapest", "under $150" and lists need every product | Exact queries over the catalog, with no model call |
 | Answers that skip part of the question | Missing attributes are appended from the catalog |
 | A paid endpoint that anyone could call | API keys, rate and size limits, a daily cost ceiling |
@@ -38,7 +38,7 @@ passages with every answer. The engineering work is in what surrounds the model 
 | Seeing what a request did and cost | Phoenix spans per stage, a cost log and dashboard, failure counters |
 
 **Scope.** Built on a Udacity course starter, which supplies the core service. Added in this
-repository: structured catalog queries and hybrid retrieval, completeness checks, catalog
+repository: structured catalog queries and hybrid retrieval, completeness checks, catalog fact-checking, catalog
 synchronisation, service controls, output redaction and streaming safety, failure handling, tracing,
 cache validity checks, the evaluation harness and CI.
 [File-level attribution](docs/ATTRIBUTION.md). It is a portfolio project run in a course workspace,
@@ -123,9 +123,14 @@ flowchart TD
     H -->|miss| K[Classifier<br/>simple or complex]
     K --> V[Hybrid retrieval<br/>search + named products]
     V --> G[Generate<br/>gpt-4o-mini or gpt-4o]
-    G --> J[LLM judge +<br/>off-topic model]
+    G --> F{Catalog<br/>fact-checker}
+    F -->|contradicted| B
+    F -->|fully verified| T[Off-topic model]
+    F -->|rest| J[LLM judge]
     J -->|flagged| B
-    J --> M[Completeness check] --> O[Output PII redaction]
+    J --> T
+    T -->|flagged| B
+    T --> M[Completeness check] --> O[Output PII redaction]
     O -->|verified only| S[Cache store]
     O --> R
     W[data/inbox] --> Q{Valid product or<br/>delete event?}
@@ -137,6 +142,33 @@ flowchart TD
 
 Each `/query` request is one Phoenix trace with a span per stage. Component detail:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Why an LLM judge alone was not enough
+
+The service had an AI "judge" that reads each answer against the retrieved text. In testing it
+passed this answer, to the question *"Looking for paddles over 8.35 oz"*:
+
+> there are no paddles listed that weigh over 8.35 oz. The heaviest paddles are:
+> **Selkirk Vanguard Power Air**: weighs 8.4 oz …
+
+A [rule-based checker](docs/FACT_CHECKER_DESIGN.md) now compares claims with the product records
+first. The same recorded answer is now withheld ([real output](reports/demo/fact_check_scene.txt)):
+
+> From the catalog: Paddles over 8.35 oz: Selkirk Vanguard Power Air: weight 8.4 oz
+
+**It checks:** prices, weights and other listed numbers, shape and category, comparisons,
+superlatives, thresholds, lists, counts, "we have none", and unbacked warranty or refund promises.
+**It does not check** descriptions, advice, stock or anything missing from the records; those still
+go to the judge.
+
+| Measured | Result | Read it as |
+|---|---|---|
+| 107 prepared answers, checker alone | 47 of 54 false ones blocked, 0 of 53 correct ones blocked | Same author wrote the answers and the checker |
+| 314 real answers recorded earlier | 19 would be withheld, all with a real error; 289 left to the judge | Hand-checked, not independently; missed errors not counted |
+| 44 answers used while building it | False acceptance 0.37 → 0.00 | Development data, optimistic |
+
+The judge and checker have not yet been run together on new answers, and no live run includes the
+checker. [Comparison](reports/fact_checker/COMPARISON.md) · [Full report](docs/FINAL_EVALUATION_REPORT.md)
 
 ## Example request and response
 
@@ -266,7 +298,7 @@ The live dashboard, a later snapshot of the same log (132 calls):
 | Catalog text | Instruction-like products are quarantined; text is framed as data; the model has no tools | Does not stop the model following wording the rules miss |
 | Input PII | Regex and NER redaction before the LLM, cache and traces | Not a guarantee for names or addresses |
 | Output PII | Structural patterns and recognisable API keys removed from answers, sources and streams | Names and addresses are not scanned |
-| Output judge | Prompt-leak check; LLM groundedness check; off-topic model. Unverified answers are not cached | Fails open by default; accepts about 1 in 3 unsupported test answers and rejects some correct ones |
+| Output checks | Prompt-leak check; catalog fact-checker; LLM groundedness judge; off-topic model. Unverified answers are not cached | Checker covers catalog facts only. The judge fails open by default, accepts about 1 in 3 unsupported test answers and rejects some correct ones |
 
 On the labelled set the rules alone catch 17 of 32 attacks, DeBERTa alone 28 and both 30. Details and
 limits: [docs/SECURITY.md](docs/SECURITY.md).
@@ -367,7 +399,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 - Not hosted: there is no public demo and no video. A [demo script and runbook](demo/DEMO_RUNBOOK.md)
   and one run's captured output exist.
 - The judge accepts about one unsupported test answer in three, rejects some correct ones, and its
-  verdicts can vary between calls.
+  verdicts can vary between calls. The fact-checker only covers claims the records can settle.
 - Interactive streaming (the default) delivers text before the groundedness verdict. Names and postal
   addresses in answers are not redacted.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
@@ -379,8 +411,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Check the judge's numeric and ranking claims against the catalog in code, then confirm on new
-   questions. A stricter prompt cut false acceptance but blocked more correct answers.
+1. Run the fact-checker and judge together on fresh answers, and have someone else label them.
 2. Reference answers, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.
@@ -388,9 +419,9 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Documentation
 
-[Evaluation](docs/EVALUATION.md) · [Baseline](docs/BASELINE.md) · [Results](docs/RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) ·
+[Fact-checker design](docs/FACT_CHECKER_DESIGN.md) · [Final report](docs/FINAL_EVALUATION_REPORT.md) · [Evaluation](docs/EVALUATION.md) · [Baseline](docs/BASELINE.md) · [Results](docs/RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) ·
 [Engineering review](docs/PORTFOLIO_REVIEW.md) · [Final hardening audit](docs/FINAL_HARDENING_AUDIT.md) ·
-[Demo](demo/DEMO_RUNBOOK.md) · [Judge investigation](docs/JUDGE_REGRESSION_INVESTIGATION.md) · [Attribution](docs/ATTRIBUTION.md) ·
+[Demo](demo/DEMO_RUNBOOK.md) · [Recording guide](demo/RECORDING_GUIDE.md) · [Judge investigation](docs/JUDGE_REGRESSION_INVESTIGATION.md) · [Attribution](docs/ATTRIBUTION.md) ·
 [Licensing](docs/LICENSING.md) · [Course writeup](WRITEUP.md)
 
 ## Attribution

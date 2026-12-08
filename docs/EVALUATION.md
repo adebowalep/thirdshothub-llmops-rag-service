@@ -297,6 +297,12 @@ The reserved questions have now been seen. A change made because of these result
 [`run_v2_comparison.sh`](../scripts/run_v2_comparison.sh) is the script that was used, and
 `python scripts/compare_runs.py reports/v2` rebuilds the tables without any paid call.
 
+## Catalog fact-checker
+
+Measured offline on recorded and prepared answers, with no new paid calls:
+[final report](FINAL_EVALUATION_REPORT.md) and
+[comparison](../reports/fact_checker/COMPARISON.md). The live results above predate it.
+
 ## Running it again
 
 ### Budget

@@ -24,7 +24,7 @@ deployment. Do not send it real personal data.
 | Indirect injection from catalog text | Ingestion quarantines products whose text matches the injection rules; context framed as data; marker strings stripped; the model is given no tools; the judge prompt fences answer and sources | Instructions worded to pass the rules reach the model, which can still follow them |
 | PII in questions | Regex and NER redaction before LLM, cache and traces | NER misses things; regexes check format only |
 | PII and keys in answers | Structural patterns and recognisable API key formats removed from answers, source text, streamed tokens and judge reasons | Names and postal addresses are not scanned, because NER would also redact product names such as "Ben Johns" |
-| Unsupported answers | Prompt-leak and empty-answer check; LLM judge; lists and superlatives come from catalog records; unverified answers are not cached | `/query` fails open unless `JUDGE_FAIL_CLOSED=true`; the judge [accepted about 1 in 3 unsupported test answers](JUDGE_REGRESSION_INVESTIGATION.md#result) |
+| Unsupported answers | Prompt-leak and empty-answer check; [catalog fact-checker](FACT_CHECKER_DESIGN.md) for prices, weights, rankings and lists; LLM judge; lists and superlatives come from catalog records; unverified answers are not cached | `/query` fails open unless `JUDGE_FAIL_CLOSED=true`; the judge [accepted about 1 in 3 unsupported test answers](JUDGE_REGRESSION_INVESTIGATION.md#result) |
 | Unsupported streamed answers | Verdict on the final event; strict mode holds all text until checks pass | Interactive mode (the default) has already delivered the text |
 | Cost abuse | Keys, rate limit, size limits, daily ceiling | See above |
 | Accidental deletion | Explicit delete events; guarded reconciliation | Anyone who can write to `data/inbox` can change the catalog |
@@ -75,6 +75,9 @@ with invented values (`python scripts/trace_policy_evidence.py`).
 streaming behaviour. Time to first token in strict mode has not been measured.
 [What each mode delivered in a live run](../reports/security/PHOENIX_PRIVACY_VERIFICATION.md#what-the-caller-receives-while-streaming). A stream that ends
 early (disconnect or failure) now has its estimated cost counted towards the daily limit.
+
+The [catalog fact-checker](FACT_CHECKER_DESIGN.md#caching-and-streaming) follows the same rule:
+strict mode releases nothing it contradicts; interactive mode can only report it in the final event.
 
 ## How much the injection regexes do
 
