@@ -101,3 +101,11 @@ def test_launches_name_both_kinds_of_work(item, monkeypatch, tmp_path):
     records, _ = runner.launches(None, [(False, [item])], [], fail)
     assert records[0]["scenario"] in ("live-name", "scenario-id")
     assert records[0]["problems"] == ["runner error: RuntimeError: boom"]
+
+
+def test_a_cached_answer_to_a_new_question_is_a_failure():
+    """The first live run served one comparison the answer to another."""
+    seen = {"blocked_by": None, "cached": True, "generated": False, "decision": None,
+            "judged": False, "model": "gpt-4o"}
+    assert runner.invariant_problems("comparison-player", seen)
+    assert not runner.invariant_problems("repeat-first", seen)

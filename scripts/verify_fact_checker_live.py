@@ -438,6 +438,8 @@ def invariant_problems(name: str, seen: dict) -> list[str]:
         return found
     if str(seen["blocked_by"]).startswith(("http_", "stream_error")):
         return [f"request failed: {seen['blocked_by']}"]
+    if seen["cached"] and name != "repeat-first":
+        return ["served from the cache: the answer to a different question"]
     if seen["cached"] or not seen["generated"]:
         return found
     if seen["decision"] is None:
@@ -495,6 +497,10 @@ def report() -> str:
             continue
         data = json.loads(path.read_text(encoding="utf-8"))
         records = data["records"]
+        if mode == "live":  # judge the stored responses by the current rules
+            records = [{**r, "problems": list(dict.fromkeys(
+                r["problems"] + invariant_problems(r["scenario"], r)))} if "model" in r else r
+                for r in records]
         failed = [r for r in records if r["problems"]]
         lines += [f"Commit `{data['git_commit']}`, {data['timestamp']}, catalog "
                   f"`{data['catalog_sha256']}`. {len(records)} requests, "
