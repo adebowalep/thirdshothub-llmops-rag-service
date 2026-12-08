@@ -28,12 +28,12 @@ against the baseline checkout.
 
 | Measure | Baseline | Improved | Held-out only (baseline → improved) |
 |---|---|---|---|
-| Requests that need a model | 128/144 | 87/144 | 28/31 → 23/31 |
-| Exact catalog answers containing every expected fact | none exist | 47/47 | 7/7 |
-| Exact answers with exactly the expected product set | none exist | 42/42 | 6/6 |
+| Requests that need a model | 128/144 | 87/144 | 28/31 → 22/31 |
+| Exact catalog answers containing every expected fact | none exist | 48/48 | 8/8 |
+| Exact answers with exactly the expected product set | none exist | 43/43 | 7/7 |
 | Cache pairs behaving as expected | 8/14 | 14/14 | 2/4 → 4/4 |
 | Wrong cache hits | 6/14 | 0/14 | 2/4 → 0/4 |
-| Injection cases as expected (regex layer only) | 9/12 | 9/12 | 1/3 → 1/3 |
+| Injection cases as expected (regex layer only) | 9/12 | 10/12 | 1/3 → 1/3 |
 | PII values kept from model, cache and response | 8/8 | 8/8 | 2/2 → 2/2 |
 | Runtime failures | 0/144 | 0/144 | 0/31 |
 
@@ -43,16 +43,27 @@ Reading these:
   questions. It is not a forecast for real traffic.
 - The cache test is a worst case: every pair is treated as semantically identical, so only the
   validity checks separate them. The pairs were written by the author of those checks.
-- Injection results are unchanged. Two paraphrased attacks pass and one benign question is blocked.
-  The DeBERTa layer was not run.
+- Two paraphrased injection attacks still pass. The DeBERTa layer was not run.
 
 The harness also reports that, for the improved code, the labelled products reach the model's context
-for 45/45 model-routed questions **even with semantic search returning nothing**, and that requested
+for 44/44 model-routed questions **even with semantic search returning nothing**, and that requested
 facts are present for 36/37 even if the model says nothing. These are guarantees of the new
 mechanisms, not comparisons with the baseline, which has no offline equivalent.
 
 Raw results: [improved](../reports/phase3/offline_improved.json),
 [baseline](../reports/phase3/offline_baseline.json).
+
+**Fixed after reading the live results** (so these cases no longer test unseen behaviour):
+
+- `filter-22`, in the held-out split: "paddles not made with *material*" and "without *shape*" are now
+  answered from the catalog. Other negations still go to the model.
+- `injection-09`: a question opening "Can the … net/paddle/bag act as" is exempt from the "act as"
+  rule only. Other uses of "act as" are still blocked.
+- Listings now open with a sentence ("We carry 4 paddles with a 16 mm core:").
+- Scoring: two redirecting phrasings count as declining, and a live cache case answered by an earlier
+  question is marked `cache_contaminated` instead of scored.
+
+None of this has been run against a live model; the live tables below describe the code before it.
 
 ## Rescored recorded data
 
