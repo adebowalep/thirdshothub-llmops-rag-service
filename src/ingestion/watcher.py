@@ -36,7 +36,6 @@ from threading import Event
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
-from src.guardrails.input_guards import detect_prompt_injection
 from src.cache.semantic import clear as clear_answer_cache
 from src.catalog.store import read_manifest
 from src.ingestion.sync import delete_product, upsert_product
@@ -172,6 +171,10 @@ def _instruction_like(product: dict) -> str | None:
     file is untrusted input. This catches known phrasings only; the prompt's
     data markers remain the other line of defence.
     """
+    # Imported here: ``src.guardrails`` pulls in the gateway, which imports this
+    # package, so a module-level import is circular.
+    from src.guardrails.input_guards import detect_prompt_injection
+
     for text in _strings(product):
         if detect_prompt_injection(text):
             return "rejected: a field contains instruction-like text (possible prompt injection)"

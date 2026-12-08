@@ -47,6 +47,14 @@ verified **offline** with fake models: no paid call, no model download, no runni
 - Redact judge reasons into fixed wording in interactive streaming too (the text is already sent).
 - A root span for `/query/stream`.
 
+## A defect this work introduced
+
+The ingestion check (R2) added a circular import: on the merged commit `dbdbf65`, `make load-data`,
+catalog sync and the file watcher failed at start-up, although the server and all tests passed. It was
+found when the controlled comparison first ran, before any benchmark question was asked. Fixed by
+importing the rules inside the check; `tests/integration/test_entry_points.py` now starts each script
+in a fresh interpreter.
+
 ## Tests added or changed
 
 New: `tests/security/test_telemetry_safety.py`, `test_defence_in_depth.py`,

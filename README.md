@@ -54,7 +54,7 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **48 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **528 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **541 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
