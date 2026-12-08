@@ -1,7 +1,10 @@
 # Demo script (two to three minutes)
 
-A storyboard for a screen recording. **No recording exists yet**, and no screenshot in this folder is
-from this version. Record real output only. Run it as described in [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md).
+A storyboard for a screen recording. **No video has been recorded.** Real captures from one run:
+[terminal output](../reports/demo/run_demo.txt),
+[Phoenix trace](../docs/assets/demo/phoenix_trace_request.jpg) and
+[model call](../docs/assets/demo/phoenix_trace_model_call.jpg). Run it as described in
+[DEMO_RUNBOOK.md](DEMO_RUNBOOK.md).
 
 | Time | Screen | Say |
 |---|---|---|
@@ -16,6 +19,8 @@ from this version. Record real output only. Run it as described in [DEMO_RUNBOOK
 ## What to point at, and what not to claim
 
 - Say "answered from the catalog", not "the model got it right".
-- The rule layer is one filter. Do not say the service is protected against prompt injection.
+- The input filters miss some attacks. Do not say the service is protected against prompt injection.
+- If you show evaluation, include a weak result: the judge accepts about 1 in 3 unsupported test
+  answers.
 - Quote only figures that appear in the documentation, with their date and sample size.
 - Do not show `.env`, API keys, or a terminal with them in history.
