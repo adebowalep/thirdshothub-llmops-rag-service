@@ -54,7 +54,7 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **48 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **543 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **587 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
@@ -82,8 +82,17 @@ questions. These runs predate the [final hardening](docs/FINAL_HARDENING_AUDIT.m
 | RAGAS answer relevancy | 0.77 | 0.74 | 0.76 |
 
 The current code gives more complete answers than the original (paired 95% interval +0.05 to +0.29).
-The security hardening did **not** improve answers: it withholds more of them, including some correct
-ones. Same author wrote the code and questions; labels are unreviewed.
+The security hardening did **not** improve answers. It withheld more of them; one question is a
+confirmed wrong rejection ([investigation](docs/JUDGE_REGRESSION_INVESTIGATION.md)). Same author wrote
+the code and questions; labels are unreviewed.
+
+**Safety checks, measured in the course workspace** (small sets written by the same author):
+
+| Check | Result | Basis |
+|---|---|---|
+| Injection detection, rules plus DeBERTa | **30 of 32** attacks, 0 of 14 benign blocked | [Report](reports/security/INJECTION_EVALUATION.md); not a security benchmark |
+| Personal values in Phoenix traces and server log | **None of 6** planted; all 6 with the filter off | [Report](reports/security/PHOENIX_PRIVACY_VERIFICATION.md); fake model |
+| Groundedness judge accepting unsupported answers | **About 1 in 3** (0.37 of 19 cases) | [Report](docs/JUDGE_REGRESSION_INVESTIGATION.md#result); weak point, not fixed |
 
 **Earlier implementation, measured with real API calls** (one run, 30 questions, `gpt-4o`):
 
@@ -253,14 +262,14 @@ The live dashboard, a later snapshot of the same log (132 calls):
 |---|---|---|
 | Access | API keys; without keys, only direct local requests | Per-process limits; no user accounts |
 | Spend | Rate limit and daily ceiling on logged cost | Excludes embeddings; concurrent requests can overshoot |
-| Injection check | 16 regex patterns, then a DeBERTa classifier | Regexes alone caught 0 of 8 paraphrased, translated or obfuscated test attacks, and blocked 2 of 6 benign questions |
+| Injection check | 16 regex patterns, then a DeBERTa classifier | Misses some encoded and unrelated requests; has blocked messages carrying personal data and test tags |
 | Catalog text | Instruction-like products are quarantined; text is framed as data; the model has no tools | Does not stop the model following wording the rules miss |
 | Input PII | Regex and NER redaction before the LLM, cache and traces | Not a guarantee for names or addresses |
-| Output PII | Structural patterns removed from answers, sources and streams | Names and addresses are not scanned |
-| Output judge | Prompt-leak check; LLM groundedness check; off-topic model. Unverified answers are not cached | Fails open by default; can be wrong ([observed case](evidence/finding_judge_false_positive.json)) |
+| Output PII | Structural patterns and recognisable API keys removed from answers, sources and streams | Names and addresses are not scanned |
+| Output judge | Prompt-leak check; LLM groundedness check; off-topic model. Unverified answers are not cached | Fails open by default; accepts about 1 in 3 unsupported test answers and rejects some correct ones |
 
-On a labelled set of 32 attacks and 14 benign questions, the current rules catch 17 and block none
-of the benign; DeBERTa was not run on it. Details and the test method: [docs/SECURITY.md](docs/SECURITY.md).
+On the labelled set the rules alone catch 17 of 32 attacks, DeBERTa alone 28 and both 30. Details and
+limits: [docs/SECURITY.md](docs/SECURITY.md).
 
 ### Catalog synchronisation, caching and streaming
 
@@ -283,6 +292,11 @@ per-call cost JSONL log, and
 `GET /metrics` counters for events that would otherwise be silent: judge failures, classifier
 fallbacks, blocked requests and stream errors. In 30 captured traces the local off-topic model was
 the largest share of request time at 27.6% ([trace export](evidence/trace_summary.md)).
+
+<img src="docs/assets/demo/phoenix_trace_request.jpg" alt="Phoenix trace of one request showing stage spans with latencies, tokens and cost, and empty input and output columns" width="720">
+
+*A real request on the current code: stages, timings, tokens and cost, with no question or answer
+text ([terminal output of the same run](reports/demo/run_demo.txt)).*
 
 ## Run it
 
@@ -350,10 +364,12 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Limitations
 
-- Not hosted: there is no public demo and no recording. A [demo script and runbook](demo/DEMO_RUNBOOK.md)
-  are ready to run.
-- The judge withholds some correct answers, more often since the hardening, and its verdicts vary
-  between runs.
+- Not hosted: there is no public demo and no video. A [demo script and runbook](demo/DEMO_RUNBOOK.md)
+  and one run's captured output exist.
+- The judge accepts about one unsupported test answer in three, rejects some correct ones, and its
+  verdicts can vary between calls.
+- Interactive streaming (the default) delivers text before the groundedness verdict. Names and postal
+  addresses in answers are not redacted.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
   the model; it is not answered exactly.
 - Completeness checks that requested values are present, not that the model's statements are right.
@@ -363,8 +379,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Record why an answer is withheld, fix the judge's false rejections, and test the fix on new
-   questions.
+1. Reduce the judge's false acceptance: measure the candidate prompt, or check numeric claims against
+   the catalog in code, then confirm on new questions.
 2. Reference answers, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.
@@ -374,7 +390,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 [Evaluation](docs/EVALUATION.md) · [Baseline](docs/BASELINE.md) · [Results](docs/RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) ·
 [Engineering review](docs/PORTFOLIO_REVIEW.md) · [Final hardening audit](docs/FINAL_HARDENING_AUDIT.md) ·
-[Demo](demo/DEMO_RUNBOOK.md) · [Attribution](docs/ATTRIBUTION.md) ·
+[Demo](demo/DEMO_RUNBOOK.md) · [Judge investigation](docs/JUDGE_REGRESSION_INVESTIGATION.md) · [Attribution](docs/ATTRIBUTION.md) ·
 [Licensing](docs/LICENSING.md) · [Course writeup](WRITEUP.md)
 
 ## Attribution

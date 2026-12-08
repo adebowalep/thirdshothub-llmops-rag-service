@@ -216,7 +216,12 @@ nothing about unseen ones. No expected answer was changed.
 
 | Defect | Class | What is known | Action |
 |---|---|---|---|
-| Judge withholds different answers between runs (`compare-06`, `filter-20`, `multi_attribute-09`, `injection-12`) | Evaluator and guard variability | The judge call set no temperature. This is a likely contributor, not an established cause | `temperature=0` for `gpt-4` family judges; [the comparison](#controlled-comparison) then found **more** answers withheld |
+| Judge withholds different answers between runs (`compare-06`, `filter-20`, `multi_attribute-09`, `injection-12`) | Evaluator and guard variability | At `temperature=0`, fewer test verdicts varied (2 cases of 44, against 4 or 5), not none | `temperature=0` for `gpt-4` family judges |
+| Judge accepts false denials, self-contradictions and a claim added after "I don't have that information" | Guard false acceptance | [32% to 37% of unsupported test answers](JUDGE_REGRESSION_INVESTIGATION.md#result) in every configuration | Not fixed. A candidate prompt is written and unmeasured |
+| One correct lightest-shoes wording withheld | Guard false rejection | Caused by the prompt fence; the judge compares the shoe with a paddle | Not fixed; the candidate prompt addresses it, unmeasured |
+| Completeness score passed "no paddle is over 8.35 oz" | Scoring flaw | It only looked for the expected name in the text | Live rows now record `denies_a_match`; historical files and scores unchanged |
+| Singular and plural wording of a named product missed the cache | Cache false miss | The guard counted the category word | Fixed, unit-tested; not re-run live |
+| `v2` label for bags under $90 omits a $74.50 backpack filed as an accessory (`v2-filter-09`) | Label conflicts with catalog | Found by reading | Frozen file unchanged; [flagged for review](../data/eval/v2_review/NEEDS_JUDGEMENT.md) |
 | `superlative-04`, `superlative-15` score 0.667 faithfulness | Evaluator verdict | Both answers are correct against the catalog (only one 8.4 oz and one 7.3 oz paddle, no overlapping range). Why the evaluator marked a claim unsupported is not recorded | None: explaining it needs a paid call |
 | `cache-07` served an earlier question's answer | Test-order contamination | The detector compared against a seed that was equally stale | Detector fixed after the third run; not re-run live |
 | Spelled-out numbers ("under eighty five bucks", `filter-20`) go to the model | Planner coverage | By design the planner answers only what it fully understands | No benchmark-specific rule added |
@@ -260,14 +265,15 @@ Paired change per question with 95% bootstrap intervals:
 
 **What this supports.** Against the original, completeness and precision are better on questions not
 used to write the code, and faithfulness slightly so. Against the version before hardening, **the
-hardening did not improve answers**, and it made one thing worse.
+hardening did not improve answers**.
 
-**The regression.** Answers withheld rose from 8 to 13 of 111. On superlative questions, complete
-answers fell from 12 to 9 of 18. One example: "Name your lightest pair of shoes." was answered
-correctly in all three runs before hardening and withheld in all three after. The hardening changed
-the judge prompt and set the judge to `temperature=0`, which are the likely cause. This is **not
-confirmed**: result files do not record why an answer was withheld, and the two changes were not
-tested apart. It has not been fixed.
+**Withheld answers.** They rose from 8 to 13 of 111, and complete answers on superlative questions
+fell from 12 to 9 of 18. This was first read as the hardened judge rejecting more correct answers.
+A [later investigation](JUDGE_REGRESSION_INVESTIGATION.md) narrowed that: one question ("Name your
+lightest pair of shoes.", three answers) is a confirmed wrong rejection, caused by the new prompt
+fence. On the other affected questions, every answer either version served was wrong or incomplete.
+The investigation also found the larger fault: the judge, old or new, accepts about one unsupported
+test answer in three. The judge has not been changed.
 
 **Limits.**
 

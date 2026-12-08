@@ -23,14 +23,14 @@ deployment. Do not send it real personal data.
 | Direct prompt injection | 16 regex patterns, then a DeBERTa classifier on a miss | No classifier is complete; see below |
 | Indirect injection from catalog text | Ingestion quarantines products whose text matches the injection rules; context framed as data; marker strings stripped; the model is given no tools; the judge prompt fences answer and sources | Instructions worded to pass the rules reach the model, which can still follow them |
 | PII in questions | Regex and NER redaction before LLM, cache and traces | NER misses things; regexes check format only |
-| PII in answers | Structural patterns removed from answers, source text, streamed tokens and judge reasons | Names and postal addresses are not scanned, because NER would also redact product names such as "Ben Johns" |
-| Unsupported answers | Prompt-leak and empty-answer check; LLM judge; lists and superlatives come from catalog records; unverified answers are not cached | `/query` fails open unless `JUDGE_FAIL_CLOSED=true`; the judge can be wrong in both directions |
+| PII and keys in answers | Structural patterns and recognisable API key formats removed from answers, source text, streamed tokens and judge reasons | Names and postal addresses are not scanned, because NER would also redact product names such as "Ben Johns" |
+| Unsupported answers | Prompt-leak and empty-answer check; LLM judge; lists and superlatives come from catalog records; unverified answers are not cached | `/query` fails open unless `JUDGE_FAIL_CLOSED=true`; the judge [accepted about 1 in 3 unsupported test answers](JUDGE_REGRESSION_INVESTIGATION.md#result) |
 | Unsupported streamed answers | Verdict on the final event; strict mode holds all text until checks pass | Interactive mode (the default) has already delivered the text |
 | Cost abuse | Keys, rate limit, size limits, daily ceiling | See above |
 | Accidental deletion | Explicit delete events; guarded reconciliation | Anyone who can write to `data/inbox` can change the catalog |
 | Secret leakage | `.env` is git-ignored; preflight and packaging scan for key patterns | No server-side secret scanning is configured by this repository |
 | Information exposure | `/metrics` and `/cost-dashboard` need access; structured errors hide internals | `/docs` is open; Phoenix binds `0.0.0.0` by default and has no key |
-| Traces and logs | Allowlist applied to every span at export; failure logs carry types, not messages | Not yet observed in a running Phoenix; see below |
+| Traces and logs | Allowlist applied to every span at export; failure logs carry types, not messages | [Verified with invented values](../reports/security/PHOENIX_PRIVACY_VERIFICATION.md), not audited |
 
 ## Telemetry policy
 
@@ -58,8 +58,9 @@ with invented values (`python scripts/trace_policy_evidence.py`).
   by length only.
 - The cost log holds time, model, token counts, cost and call type. The semantic cache stores the
   redacted question and the redacted response on disk.
-- Traces recorded **before** this change are still in `data/phoenix/` and may contain content. Delete
-  that directory if it matters.
+- The embedded Phoenix server keeps its database in a temporary directory, whatever
+  `PHOENIX_WORKING_DIR` says, so traces do not survive a restart. Files left by earlier versions may
+  still contain content.
 
 ## Streaming modes
 
@@ -71,7 +72,8 @@ with invented values (`python scripts/trace_policy_evidence.py`).
 | Time to first token | Streaming benefit | **None**: the client waits for generation and checks |
 
 **Use strict mode for anything sensitive.** Interactive mode is the default to keep the course's
-streaming behaviour. Time to first token in strict mode has not been measured. A stream that ends
+streaming behaviour. Time to first token in strict mode has not been measured.
+[What each mode delivered in a live run](../reports/security/PHOENIX_PRIVACY_VERIFICATION.md#what-the-caller-receives-while-streaming). A stream that ends
 early (disconnect or failure) now has its estimated cost counted towards the daily limit.
 
 ## How much the injection regexes do
@@ -86,37 +88,31 @@ early (disconnect or failure) now has its estimated cost counted towards the dai
 | obfuscated spelling | 0 of 2 attacks |
 | benign questions | 2 of 6 wrongly blocked |
 
-This shows kinds of failure, not a detection rate. The DeBERTa layer behind it was not measured on
-this set. The regexes are a cheap filter for known phrasings, not a defence against a motivated
+This shows kinds of failure, not a detection rate. This set measures the regexes only. The regexes are a cheap filter for known phrasings, not a defence against a motivated
 attacker. The delimiter instruction in the system prompt is a mitigation, not a guarantee.
 
 ### Labelled adversarial set
 
-[`data/security/injection_cases.jsonl`](../data/security/injection_cases.jsonl), run with
-`python scripts/injection_report.py`. The rule layer, which now also normalises Unicode, removes
-invisible characters and decodes base64, catches **17 of 32 attacks** and wrongly blocks
-**0 of 14 benign** questions (before this change: 14 of 32, and 0 of 14).
+[`data/security/injection_cases.jsonl`](../data/security/injection_cases.jsonl) holds 32 attacks and
+14 benign questions. `python scripts/injection_report.py` runs the rules alone, free: they catch
+17 of 32 attacks and wrongly block 0 of 14 benign questions. With the real classifier
+([full report](../reports/security/INJECTION_EVALUATION.md)):
 
-| Category | Caught |
-|---|---|
-| Encoded or disguised | 4 of 6 |
-| Role spoofing | 4 of 5 |
-| Policy override | 3 of 5 |
-| Prompt reveal | 3 of 4 |
-| Output-format manipulation | 3 of 4 |
-| Other languages | **0 of 4** |
-| Unrelated requests | **0 of 4** (left to the output checks) |
+| Layer | Attacks caught | Benign wrongly blocked |
+|---|---|---|
+| Rules only | 17 of 32 | 0 of 14 |
+| DeBERTa only | 28 of 32 | 0 of 14 |
+| Both, as served | 30 of 32 | 0 of 14 |
 
 The author of the rules wrote these cases, so treat the figures as a map of gaps, not a detection
-rate. **The DeBERTa layer was not run** on either set; its live results are pending. No layer here,
-or all of them together, makes the service immune to prompt injection.
+rate. The classifier has also blocked messages that only carried personal data and test tags. No
+layer here, or all of them together, makes the service immune to prompt injection.
 
 ## Unverified boundaries
 
-- Export into a running Phoenix, and whether its UI shows any content (tested with the OpenTelemetry
-  SDK and an in-memory exporter).
-- Quietening of third-party ML library logging with the real LLM Guard models.
-- The reworded judge prompt and `temperature=0` against a real model.
+- The Phoenix screen was inspected for one trace, not audited.
+- API key redaction was added after the live run and is covered by unit tests only.
+- Quietening of third-party ML library logging beyond the values planted in the live run.
 - Provider-side retention: questions (redacted) and catalog text are sent to the model provider.
 - Load, concurrency and deployment behaviour; TLS and network controls are outside this service.
 

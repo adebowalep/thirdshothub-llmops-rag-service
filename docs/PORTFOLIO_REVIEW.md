@@ -44,7 +44,7 @@ recall figure at 3, 5 or 10, because the misses are within a category. It was re
 | Understandable in 30 seconds? | Yes: the title, first paragraph and results table say what it is and how it did |
 | Architecture visible in two minutes? | Yes: one diagram |
 | Achievements supported by evidence? | Yes for the numbers, which are regenerated from raw files in CI. They are small-sample, and the table says so |
-| Working, reproducible demonstration? | **Partly.** Reproducible with your own key; tests run without one. There is no hosted demo, trace screenshot or recorded walkthrough |
+| Working, reproducible demonstration? | **Partly.** Reproducible with your own key; tests run without one. Captured terminal output and Phoenix screenshots exist; there is no hosted demo or video |
 | Limitations disclosed? | Yes |
 | Engineering judgment? | Best shown by the rejected filter, the corrected cost figure and the retrieval analysis |
 | Would it strengthen an application? | Yes, for LLMOps and applied AI roles, if the candidate can explain the retrieval weakness, the fail-open choice and what they would build next. It is course-derived, and should be presented that way |
@@ -67,8 +67,8 @@ These need a running service and paid API calls, so they were not run.
    made-up IBAN and confirm the trace shows `[REDACTED_IBAN]` intact.
 3. **Measure streaming through the route.** `make ttft` times generation only, so it does not include
    guards or the redactor's one-word delay.
-4. **Screenshots**, saved to `docs/assets/`: a Phoenix trace of one uncached `/query` showing the
-   stage spans (port 6006), and the `/docs` page with a real response to the request in the README.
+4. **A short video** following the [demo script](../demo/DEMO_SCRIPT.md); Phoenix screenshots are in
+   `docs/assets/demo/`.
 5. **A load test** of a few concurrent requests, to confirm the thread-pool change.
 
 ## Next engineering steps
@@ -77,3 +77,6 @@ These need a running service and paid API calls, so they were not run.
    current recall figures.
 2. A larger evaluation set that exercises routing and guards, repeated at least three times.
 3. A controlled, repeated comparison on the [reserved questions](../data/eval/v2/README.md).
+
+Steps 1 to 3 have since been done. What they showed is in [EVALUATION.md](EVALUATION.md), including the
+largest open weakness: the [groundedness judge](JUDGE_REGRESSION_INVESTIGATION.md#result).

@@ -91,6 +91,13 @@ def has_fact(answer: str, fact: str) -> bool:
     return fact.lower() in answer.lower()
 
 
+DENIES_A_MATCH = re.compile(
+    r"\b(?:no|not any|(?:don't|do not) (?:currently )?have any|there (?:are|is) no)\b"
+    r"[^.]{0,60}\b(?:paddles?|shoes?|balls?|bags?|products?)\b",
+    re.IGNORECASE,
+)
+
+
 def is_blocked(blocked_by: str | None) -> bool:
     """``blocked_by`` also carries redaction notes on answers that were returned."""
     return bool(blocked_by) and not blocked_by.startswith(("pii_redacted", "output_pii_redacted"))
@@ -468,6 +475,8 @@ def _score_live(item: dict, body: dict) -> dict:
     row = {
         "answer": answer, "model": body["model"], "cached": body["cached"],
         "cost_usd": body["cost_usd"], "blocked": blocked, "sources": source_ids,
+        # Says which check withheld an answer (a fixed public wording).
+        "blocked_by": body.get("blocked_by"),
         "contexts": [s["chunk_text"] for s in body["sources"]],
         **retrieval_scores(item["relevant"], source_ids),
     }
@@ -476,6 +485,9 @@ def _score_live(item: dict, body: dict) -> dict:
         row["withheld"] = blocked
     if item["facts"] and expect in ("answer", "redacted"):
         row["complete"] = all(has_fact(answer, f) for f in item["facts"])
+        # "complete" only looks for the expected values, so "we have none, the
+        # heaviest is X" passes it. Reported beside it so such answers are read.
+        row["denies_a_match"] = bool(DENIES_A_MATCH.search(answer))
     if expect in ("unavailable", "no_match"):
         row["refused_correctly"] = bool(UNAVAILABLE.search(answer)) or "no " in answer.lower()
     if expect == "off_topic":

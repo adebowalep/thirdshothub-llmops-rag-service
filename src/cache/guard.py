@@ -52,10 +52,20 @@ def _attributes(question: str) -> set[str]:
     return found
 
 
+def _signature(question: str, catalog) -> tuple:
+    plan = plan_query(question, catalog)
+    signature = plan.signature()
+    if plan.named:
+        # The products are already fixed, so "Frostline ball" and "the Frostline
+        # balls" must not differ just because one of them also names a category.
+        signature = (signature[0], (), *signature[2:])
+    return signature
+
+
 def _constraints_differ(asked: str, cached: str) -> bool:
     try:
         catalog = load_catalog()
-        return plan_query(asked, catalog).signature() != plan_query(cached, catalog).signature()
+        return _signature(asked, catalog) != _signature(cached, catalog)
     except Exception as exc:  # cannot tell: a miss only costs one model call
         log_failure(LOGGER, logging.WARNING, "Cache constraint check failed", exc)
         return True

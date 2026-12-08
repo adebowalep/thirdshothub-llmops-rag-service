@@ -19,6 +19,9 @@ SECRETS = [
     "4111 1111 1111 1111",
     "GB29 NWBK 6016 1331 9268 19",
     "192.168.10.24",
+    # Invented, and split so that secret scanners ignore this file.
+    "sk-test-" + "ZQ7fakeFAKEfake0000",
+    "ghp_" + "fakeFAKEfake0000fakeFAKE",
 ]
 TEXTS = [f"Sure. Contact {s} for help with the paddle." for s in SECRETS] + [
     f"The value is {s}" for s in SECRETS

@@ -50,8 +50,9 @@ In Phoenix, open the trace whose id scenario 2 printed. Expect the stage spans (
 and `rag.cost_usd`.
 
 Then confirm the policy: no span should have `input.value`, `output.value` or message attributes.
-**If any text appears, stop recording and report it**: the policy is tested against the OpenTelemetry
-SDK, but has not yet been observed in a running Phoenix.
+**If any text appears, stop recording and report it.** The
+[verification](../reports/security/PHOENIX_PRIVACY_VERIFICATION.md) found none with invented values.
+The first generated request in a fresh process was slow (18 s); send one before recording.
 
 ## Scenario 6: evaluation
 
@@ -69,6 +70,17 @@ python scripts/injection_report.py
 
 These three cost nothing and use no model. Live evaluation is paid and described in
 [EVALUATION.md](../docs/EVALUATION.md).
+
+## Scenario 7: streaming modes
+
+No API spend: a fake model answers with invented personal values.
+
+```bash
+python scripts/verify_privacy_live.py
+```
+
+Show the two "what the caller received" tables: when the judge rejects or fails, interactive mode has
+already sent the text and strict mode sends none.
 
 ## Screenshots
 
