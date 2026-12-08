@@ -54,6 +54,7 @@ def show(base_url: str, question: str) -> dict:
 
 
 def exact_query(base_url: str) -> None:
+    show(base_url, "Which paddles cost less than $150?")
     show(base_url, "Which paddles weigh under 7.55 oz?")
     show(base_url, "What is your most expensive paddle?")
 

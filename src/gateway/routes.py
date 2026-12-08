@@ -29,7 +29,7 @@ from src.guardrails.llm_judge.output_guards import (
     last_check_unverified,
     reset_check_status,
 )
-from src.guardrails.redaction import redact_response
+from src.guardrails.redaction import redact_response, redact_text
 from src.guardrails.wrapper import (
     SAFE_BLOCKED_MESSAGE,
     SAFE_FILTERED_MESSAGE,
@@ -39,6 +39,7 @@ from src.models import QueryResponse
 from src.rag.completeness import missing_details
 from src.rag.generator import prompt_version
 from src.spans import ROOT_SPAN, current_trace_id, span
+from src.verification import check_catalog_claims
 
 router = APIRouter()
 
@@ -124,9 +125,10 @@ def query(request: QueryRequest) -> QueryResponse:
        embedding is within the similarity threshold of a prior query.
     5. ``route_query`` — classify simple/complex, dispatch to the right
        model, run the traced RAG pipeline, log per-request cost.
-    6. ``check_hallucination`` and ``is_off_topic`` — output guards that
-       block answers citing nonexistent products or veering off-topic.
-       A flagged response is **not** cached.
+    6. Output guards. The catalog fact-checker withholds answers whose
+       claims the product records disprove; ``check_hallucination`` (the LLM
+       judge) covers everything the checker cannot fully verify; and
+       ``is_off_topic`` runs last. A flagged response is **not** cached.
     7. Completeness — requested attributes of named products that the model
        omitted are appended from the catalog.
     8. ``redact_response`` — structural PII is removed from the answer and
@@ -179,7 +181,14 @@ def query(request: QueryRequest) -> QueryResponse:
 
         reset_check_status()
         reason = reject_reason(response.answer)
+        report = None
         if not reason:
+            with span("output_guard.fact_check") as current:
+                if report := check_catalog_claims(response.answer):
+                    current.set_attribute("guard.decision", report.decision)
+                    reason = report.block_reason
+        # The judge is skipped only when every word was checked against records.
+        if not reason and not (report and report.decision == "verified"):
             with span("output_guard.hallucination"):
                 reason = check_hallucination(response.answer, response.sources)
         if not reason:
@@ -189,7 +198,10 @@ def query(request: QueryRequest) -> QueryResponse:
             metrics.increment("output_blocked")
             metrics.increment(f"output_blocked:{reason.split(':', 1)[0]}")
             _record_block(root, reason)
-            return _traced(_safe_response(SAFE_FILTERED_MESSAGE, blocked_by=public_reason(reason)))
+            # Catalog text is output too: it passes the same redaction.
+            corrections, _ = redact_text(report.corrections() if report else "")
+            message = SAFE_FILTERED_MESSAGE + corrections
+            return _traced(_safe_response(message, blocked_by=public_reason(reason)))
 
         verified = not last_check_unverified()
         response, output_pii = redact_response(_complete(cleaned, response))

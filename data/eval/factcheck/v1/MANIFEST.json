@@ -1,0 +1,15 @@
+{
+ "review": "pending: author-written, no second reviewer",
+ "splits": {
+  "dev": {
+   "cases": 33,
+   "grounded": 16,
+   "sha256": "c7f67d41e95370483df720e1c5d5871039eb3ce737c37081468e40bf54590d05"
+  },
+  "reserved": {
+   "cases": 107,
+   "grounded": 53,
+   "sha256": "a04bff4f1cfca14a4859ae7475aa9d0522cf6f7588e051a10c75fb16b4ec97b0"
+  }
+ }
+}

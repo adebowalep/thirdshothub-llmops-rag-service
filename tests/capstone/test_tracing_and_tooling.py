@@ -83,7 +83,8 @@ def test_request_emits_every_stage_span_and_never_the_raw_pii():
     assert names == [
         "query_request", "input_guard.injection", "input_guard.pii", "catalog.answer",
         "cache.lookup",
-        "output_guard.hallucination", "output_guard.off_topic", "cache.store",
+        "output_guard.fact_check", "output_guard.hallucination", "output_guard.off_topic",
+        "cache.store",
     ]
     assert set(names[1:]) <= set(STAGE_SPANS)
     assert "a@b.com" not in attributes["input.value"]

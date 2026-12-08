@@ -1,0 +1,8 @@
+{
+ "timestamp": "2026-12-08T10:44:20+00:00",
+ "git_commit": "10fece0",
+ "checker_sha256": "921f07d4d4ef7a009bf6654ccd7bb732ffa5968cf782bcfe7a960b2a5ecc5a86",
+ "catalog_sha256": "8d0c053a50a3b474ce8deb217e39803f6e6ada81e22747f57bae198fe0254c78",
+ "python": "3.11.13",
+ "pass_rule": "Reserved set, checker alone: (1) at most 2 correct answers blocked; (2) at most 1 unsupported answer accepted as verified, because a verified answer skips the judge. With judge verdicts: (3) B accepts fewer unsupported answers than A, with the paired 95% interval below zero; (4) B rejects no more than 0.05 more of the correct answers."
+}

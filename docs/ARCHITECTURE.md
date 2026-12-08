@@ -15,7 +15,7 @@ The diagram is in the [README](../README.md#architecture).
 | Classification | `src/gateway/classifier.py` | `gpt-4o-mini`; failures route to the larger model |
 | Retrieval | `src/rag/retriever.py` | Cosine search, plus named products or a category table |
 | Generation | `src/rag/generator.py`, `prompts/rag_system.j2` | Context framed as data |
-| Output checks | `src/guardrails/answer_checks.py`, `llm_judge/`, `llm_guard/output_guards.py` | Empty or prompt-leaking answer, groundedness, then off-topic |
+| Output checks | `src/guardrails/answer_checks.py`, `src/verification/`, `llm_judge/`, `llm_guard/output_guards.py` | Empty or prompt-leaking answer, [catalog fact-check](FACT_CHECKER_DESIGN.md), groundedness judge unless fully verified, then off-topic |
 | Completeness | `src/rag/completeness.py` | Appends requested catalog values the model omitted |
 | Output redaction | `src/guardrails/redaction.py` | Answer and source text |
 | Cache store | `src/cache/semantic.py` | Only answers that received a verdict |
@@ -66,6 +66,7 @@ output redaction.
 | `DAILY_COST_LIMIT_USD` | 1.00 | Stops paid work for the UTC day; 0 disables |
 | `MAX_COMPLETION_TOKENS` | 0 (provider default) | Bounds one answer's cost |
 | `STRUCTURED_ANSWERS` / `COMPLETENESS_CHECK` | true | Switch the new behaviour off |
+| `FACT_CHECK` | true | Check generated claims against catalog records |
 | `CATALOG_DIR` / `CATALOG_MANIFEST_PATH` | `data/products` / `data/catalog_manifest.json` | Catalog files |
 | `OPENAI_BASE_URL` | Vocareum URL in `.env.example` | Empty means api.openai.com |
 | `MODEL_SIMPLE` / `MODEL_COMPLEX` | `gpt-4o-mini` / `gpt-4o` | Routing tiers |
