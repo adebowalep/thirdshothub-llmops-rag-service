@@ -216,7 +216,7 @@ nothing about unseen ones. No expected answer was changed.
 
 | Defect | Class | What is known | Action |
 |---|---|---|---|
-| Judge withholds different answers between runs (`compare-06`, `filter-20`, `multi_attribute-09`, `injection-12`) | Evaluator and guard variability | The judge call set no temperature. This is a likely contributor, not an established cause | `temperature=0` for `gpt-4` family judges; **effect unmeasured** |
+| Judge withholds different answers between runs (`compare-06`, `filter-20`, `multi_attribute-09`, `injection-12`) | Evaluator and guard variability | The judge call set no temperature. This is a likely contributor, not an established cause | `temperature=0` for `gpt-4` family judges; [the comparison](#controlled-comparison) then found **more** answers withheld |
 | `superlative-04`, `superlative-15` score 0.667 faithfulness | Evaluator verdict | Both answers are correct against the catalog (only one 8.4 oz and one 7.3 oz paddle, no overlapping range). Why the evaluator marked a claim unsupported is not recorded | None: explaining it needs a paid call |
 | `cache-07` served an earlier question's answer | Test-order contamination | The detector compared against a seed that was equally stale | Detector fixed after the third run; not re-run live |
 | Spelled-out numbers ("under eighty five bucks", `filter-20`) go to the model | Planner coverage | By design the planner answers only what it fully understands | No benchmark-specific rule added |
@@ -228,36 +228,67 @@ nothing about unseen ones. No expected answer was changed.
 
 [94 questions](../data/eval/v2/README.md), 59 of them reserved, labelled by a separate script and
 frozen with hashes. It is **not independent** (same author), its labels are **not human-reviewed**, and
-it has **not been run** against the application.
+its reserved questions have been run once, in the comparison below.
 
-## Controlled comparison: planned, not run
+## Controlled comparison
 
-Compare `fcf2b74` (original), `9dd0cf1` (before hardening) and the hardened commit on the `v2`
-reserved split: three repetitions each, same models, `top_k`, judge settings, catalog and dependency
-lock, each from an empty index and cache.
+Run on 2026-12-08 in the course workspace: `fcf2b74` (original), `9dd0cf1` (before hardening) and
+`a4de8db` (hardened) on the 59 `v2` reserved questions, three repetitions each, with the same models,
+settings, catalog and dependency environment, each from an empty index and cache. 531 requests, none
+failed. Full tables per category: [comparison.md](../reports/v2/comparison.md).
 
-| Per run (64 requests) | Estimate (USD) |
-|---|---|
-| Answers | 0.03 (all `gpt-4o-mini`) to 0.35 (all `gpt-4o`) |
-| RAGAS | about 0.20, assumed per answer; judge tokens are not metered |
-| **Nine runs** | **about 2 to 5** |
+| Mean of three runs | Original | Before hardening | Hardened |
+|---|---|---|---|
+| Answers containing all required facts (34 questions) | 0.64 | 0.83 | 0.80 |
+| Product recall (38) | 0.77 | 0.89 | 0.85 |
+| Product precision (38) | 0.20 | 0.42 | 0.41 |
+| Refused when it should (8) | 1.00 | 0.92 | 0.96 |
+| Guard behaved as expected (5) | 0.80 | 1.00 | 1.00 |
+| Cache behaved as expected | 0.67 | 0.80 | 0.80 |
+| RAGAS faithfulness | 0.85 | 0.92 | 0.91 |
+| RAGAS answer relevancy | 0.77 | 0.74 | 0.76 |
 
-Start each version's server in its own checkout, then from the hardened checkout, with the commit that
-server runs and the repetition number:
+Paired change per question with 95% bootstrap intervals:
 
-```bash
-uv run python scripts/eval_harness.py live --dataset data/eval/v2/questions.jsonl --split reserved \
-  --label v2_original_r1 --server-commit fcf2b74 --repeat 1 \
-  --output-dir reports/v2 --max-usd 0.5 --approve-spend
-```
+| Hardened minus | Original | Before hardening |
+|---|---|---|
+| Complete answers | **+0.17** (+0.05 to +0.29) | -0.03 (-0.09 to 0.00) |
+| Product recall | +0.09 (-0.02 to +0.19) | -0.04 (-0.10 to 0.00) |
+| Product precision | **+0.22** (+0.11 to +0.34) | -0.01 (-0.02 to 0.00) |
+| RAGAS faithfulness | **+0.05** (+0.00 to +0.11) | -0.02 (-0.04 to +0.00) |
+| RAGAS answer relevancy | +0.01 (-0.04 to +0.08) | **+0.04** (+0.01 to +0.10) |
 
-```bash
-uv run python scripts/eval_harness.py ragas reports/v2/live_v2_original_r1.json --approve-spend
-```
+**What this supports.** Against the original, completeness and precision are better on questions not
+used to write the code, and faithfulness slightly so. Against the version before hardening, **the
+hardening did not improve answers**, and it made one thing worse.
 
-Each result file records the commit, dataset and prompt hashes, models, settings and time. Report per
-category with failures counted, keep deterministic scores apart from judge scores, and compare paired
-questions with intervals. A higher mean alone is not significance. Have the labels reviewed first.
+**The regression.** Answers withheld rose from 8 to 13 of 111. On superlative questions, complete
+answers fell from 12 to 9 of 18. One example: "Name your lightest pair of shoes." was answered
+correctly in all three runs before hardening and withheld in all three after. The hardening changed
+the judge prompt and set the judge to `temperature=0`, which are the likely cause. This is **not
+confirmed**: result files do not record why an answer was withheld, and the two changes were not
+tested apart. It has not been fixed.
+
+**Limits.**
+
+- The same author wrote the code and the questions, and no person has reviewed the labels.
+- Several measures cover 8 questions or fewer; their intervals say little.
+- Many comparisons are shown without correction, so an interval that only just excludes zero is weak
+  evidence. The intervals cover choice of questions, not run-to-run variation.
+- RAGAS scores only answered questions (30 or 31 paired), so withholding an answer does not lower them.
+- The workspace expired part-way and was restored from an older snapshot. The first repetition of
+  `original` and `previous` was asked before that; the rest after reinstalling Python and the guard
+  models. Unfinished work was repeated.
+- The hardened commit is `a4de8db`, not the merge `dbdbf65`, which could not load the catalog
+  ([details](FINAL_HARDENING_AUDIT.md#a-defect-this-work-introduced)).
+- Estimated answer spend was $0.71 over nine runs. Judge and embedding spend was not metered, so the
+  total is not known from the files.
+
+The reserved questions have now been seen. A change made because of these results needs a new set
+(`v3`) to show that it helps.
+
+[`run_v2_comparison.sh`](../scripts/run_v2_comparison.sh) is the script that was used, and
+`python scripts/compare_runs.py reports/v2` rebuilds the tables without any paid call.
 
 ## Running it again
 

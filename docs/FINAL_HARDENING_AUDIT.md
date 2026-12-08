@@ -30,9 +30,9 @@ verified **offline** with fake models: no paid call, no model download, no runni
 |---|---|---|
 | E1 | One author wrote code, questions and labels | `v2` has labels from a separate script; **still not independent** |
 | E2 | Labels never reviewed by a person | Review sheet prepared; **pending** |
-| E3 | One live run per version; model and judge output varies | Three-repetition comparison specified; **needs spend approval** |
+| E3 | One live run per version; model and judge output varies | [Three-repetition comparison](EVALUATION.md#controlled-comparison) run on 2026-12-08 |
 | E4 | Live figures describe code from before this branch | Stated in [EVALUATION.md](EVALUATION.md) |
-| E5 | Latency, cost and quality of the hardened code are unmeasured | **Pending** |
+| E5 | Latency, cost and quality of the hardened code are unmeasured | Measured: no gain over the previous version, and **more correct answers withheld** |
 
 ### Documentation inconsistencies
 
@@ -75,8 +75,8 @@ module, and the dependency-order test knows `src/safe_log.py`.
 ## Course and licensing
 
 The course tracing evidence asks for per-step latencies, which are unchanged. The submitted archive
-was made before this work and is not affected. Licensing is [still unresolved](LICENSING.md): the
-repository should stay private and no demo should be hosted.
+was made before this work and is not affected. The owner reports that Udacity has since authorised publication
+([licensing](LICENSING.md)). No demo is hosted.
 
 ## Skeptical review
 
@@ -84,17 +84,17 @@ repository should stay private and no demo should be hosted.
 |---|---|
 | Architecture clear? | Yes: one request path, drawn in the README |
 | Depth beyond calling an API? | Exact catalog queries, cache validity, catalog synchronisation, an export-side telemetry policy and spend controls. Much of the service skeleton is the course starter |
-| Is the evaluation trustworthy? | As a regression check, yes. As evidence of quality on unseen questions, **no**: same author, unreviewed labels, single runs |
+| Is the evaluation trustworthy? | As a regression check, yes. As evidence of quality, limited: repeated runs, but same author and unreviewed labels |
 | Secure? | Better bounded, not secure enough for real data. Whole categories of injection pass the rules; DeBERTa is unmeasured here |
 | Reliable? | Failure paths are tested with fakes. No load test, single process |
 | Reproducible? | Tests and offline reports yes; live figures need a key and will vary |
 | Portfolio-ready? | As a private walkthrough, yes. A recording and a Phoenix screenshot are still missing |
 | What was borrowed? | [ATTRIBUTION.md](ATTRIBUTION.md), file by file |
-| Weakest point | No independent, repeated live evaluation of the current code |
+| Weakest point | No independent evaluation, and a judge that withholds correct answers |
 
 ## Next
 
-1. Review the `v2` labels, then run the approved comparison.
+1. Record why answers are withheld, then fix the judge's false rejections and test on new questions.
 2. Run the [demo](../demo/DEMO_RUNBOOK.md) in the workspace and confirm Phoenix shows no content.
 3. Run the DeBERTa layer over the labelled injection set.
-4. Settle the licence question before anything becomes public.
+4. Have the `v2` labels reviewed.
