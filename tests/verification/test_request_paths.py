@@ -21,6 +21,7 @@ TRUE = "The Selkirk AMPED S2 costs $129.99."
 PROSE = "The Selkirk AMPED S2 feels forgiving at the net."
 # Phrased so that the exact catalog path does not take it.
 QUESTION = "Could you talk me through the AMPED S2 for my uncle?"
+ASKS_UNDER_100 = "Looking for paddles under $100."  # reaches the model; matches FALSE
 SOURCE = Source(doc_id="prod_001", chunk_text="Selkirk AMPED S2", similarity_score=0.9)
 
 
@@ -32,24 +33,30 @@ def _generated(answer):
 
 
 @contextmanager
-def _query(answer, judge=None):
+def _query(answer, judge=None, question=QUESTION):
     with patch("src.gateway.routes.cache_lookup", return_value=None), \
          patch("src.gateway.routes.cache_store") as store, \
          patch("src.gateway.routes.route_query", return_value=_generated(answer)), \
          patch("src.gateway.routes.check_hallucination", return_value=judge) as judged, \
          patch("src.gateway.routes.is_off_topic", return_value=None) as off_topic:
-        response = TestClient(create_app()).post("/query", json={"question": QUESTION})
+        response = TestClient(create_app()).post("/query", json={"question": question})
         yield response.json(), judged, store, off_topic
 
 
 def test_contradiction_is_withheld_corrected_and_never_cached():
-    with _query(FALSE) as (body, judged, store, _):
+    with _query(FALSE, question=ASKS_UNDER_100) as (body, judged, store, _):
         assert body["blocked_by"] == "catalog_contradiction: false_denial"
         assert body["answer"].startswith(SAFE_FILTERED_MESSAGE)
         assert "11SIX24 Monarch All Court 16mm: price $99.99" in body["answer"]
         assert FALSE not in body["answer"] and body["sources"] == []
         judged.assert_not_called()  # a judge cannot overrule the records
         store.assert_not_called()
+
+
+def test_a_correction_the_customer_did_not_ask_for_is_left_out():
+    with _query(FALSE) as (body, *_):
+        assert body["answer"] == SAFE_FILTERED_MESSAGE
+        assert body["blocked_by"] == "catalog_contradiction: false_denial"
 
 
 def test_verified_answer_skips_the_judge_but_not_the_other_checks():
@@ -134,5 +141,5 @@ def test_corrections_are_redacted_like_any_other_output():
     record = {"product_id": "prod_x", "name": "Ping owner@example.com Paddle", "category": "paddles",
               "brand": "X", "price": 5.0, "specifications": {}}
     with patch("src.verification.verifier.load_catalog", return_value=Catalog({"prod_x": record}, "t")), \
-         _query("We have no paddles under $100.") as (body, *_):
+         _query(FALSE, question=ASKS_UNDER_100) as (body, *_):
         assert "owner@example.com" not in body["answer"] and "From the catalog" in body["answer"]

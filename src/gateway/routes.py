@@ -39,7 +39,7 @@ from src.models import QueryResponse
 from src.rag.completeness import missing_details
 from src.rag.generator import prompt_version
 from src.spans import ROOT_SPAN, current_trace_id, span
-from src.verification import check_catalog_claims
+from src.verification import catalog_corrections, check_catalog_claims
 
 router = APIRouter()
 
@@ -199,7 +199,7 @@ def query(request: QueryRequest) -> QueryResponse:
             metrics.increment(f"output_blocked:{reason.split(':', 1)[0]}")
             _record_block(root, reason)
             # Catalog text is output too: it passes the same redaction.
-            corrections, _ = redact_text(report.corrections() if report else "")
+            corrections, _ = redact_text(catalog_corrections(report, cleaned))
             message = SAFE_FILTERED_MESSAGE + corrections
             return _traced(_safe_response(message, blocked_by=public_reason(reason)))
 

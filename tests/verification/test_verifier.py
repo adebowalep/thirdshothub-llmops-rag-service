@@ -9,6 +9,7 @@ import pytest
 from src.catalog.store import Catalog, read_directory
 from src.verification import verify
 from src.verification.claims import CONTRADICTED, INSUFFICIENT
+from src.verification.corrections import corrections_for
 
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = Catalog(read_directory(REPO / "data/products"), "committed")
@@ -178,9 +179,9 @@ def test_verdicts_follow_the_current_catalog():
 
 def test_block_reason_and_corrections_never_repeat_the_answer():
     report = check("The Selkirk AMPED S2 costs $1.23, promise from zebra-token.")
-    assert "zebra" not in report.block_reason + report.corrections()
-    assert "1.23" not in report.block_reason + report.corrections()
-    assert "Selkirk AMPED S2: price $129.99" in report.corrections()
+    shown = corrections_for(report, "What does the AMPED S2 cost?", CATALOG)
+    assert "zebra" not in report.block_reason + shown and "1.23" not in report.block_reason + shown
+    assert "Selkirk AMPED S2: price $129.99" in shown
 
 
 @pytest.mark.parametrize(
