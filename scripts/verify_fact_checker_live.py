@@ -45,6 +45,8 @@ from src.pricing import MODEL_PRICING  # noqa: E402
 
 OUT = REPO / "reports/integration"
 APP_PORT, MODEL_PORT, PHOENIX_PORT = 8092, 8198, 6017
+# Phoenix also listens for gRPC (default 4317); another running instance holds that one.
+PHOENIX_GRPC_PORT = 4399
 URL = f"http://127.0.0.1:{APP_PORT}"
 PROJECT = "llm-ops-capstone"
 EMBEDDING_USD_PER_MILLION = 0.02
@@ -233,6 +235,7 @@ def environment(work: Path, provider: Provider, strict: bool) -> dict:
         "COST_LOG_PATH": str(work / "data/cost_log.jsonl"),
         "TRACING_BACKEND": "phoenix", "PHOENIX_HOST": "127.0.0.1",
         "PHOENIX_PORT": str(PHOENIX_PORT), "PHOENIX_PROJECT_NAME": PROJECT,
+        "PHOENIX_GRPC_PORT": str(PHOENIX_GRPC_PORT),
         "PHOENIX_WORKING_DIR": str(work / "phoenix"), "TRACE_CONTENT": "false",
         "STREAM_BUFFER_UNTIL_CHECKED": "true" if strict else "false",
         "FACT_CHECK": "true", "STRUCTURED_ANSWERS": "true", "COMPLETENESS_CHECK": "true",
@@ -264,9 +267,14 @@ class Server:
                 raise SystemExit(f"The service did not start. See {self.log.name}")
             try:
                 get(f"{URL}/health")
-                return
+                break
             except OSError:
                 time.sleep(2)
+        try:  # without Phoenix every span export retries, and requests crawl
+            urllib.request.urlopen(f"http://127.0.0.1:{PHOENIX_PORT}/", timeout=30).close()
+        except OSError:
+            self.stop()
+            raise SystemExit(f"Phoenix did not start. See {self.log.name}") from None
 
     def stop(self) -> None:
         self.process.terminate()
