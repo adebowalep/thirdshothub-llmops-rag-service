@@ -27,6 +27,7 @@ both names from a single module.
 
 import json
 import logging
+import re
 from contextvars import ContextVar
 from pathlib import Path
 
@@ -39,6 +40,7 @@ from src.cost.tracker import log_request
 from src.guardrails.llm_guard.output_guards import is_off_topic
 from src.models import Source, TokenUsage
 from src.pricing import compute_cost
+from src.safe_log import describe, log_failure
 
 LOGGER = logging.getLogger(__name__)
 
@@ -48,6 +50,8 @@ _env = Environment(
     keep_trailing_newline=True,
     autoescape=False,
 )
+
+_MARKER = re.compile(r"<{2,}\s*/?\s*(?:BEGIN|END)[_ ](?:SOURCE|ANSWER)\s*>{2,}", re.IGNORECASE)
 
 _client = OpenAI(
     api_key=settings.openai_api_key,
@@ -95,17 +99,22 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
 
     source_text = " ".join(s.chunk_text for s in sources)
     prompt = _env.get_template("judge.j2").render(
-        source=source_text, answer=answer
+        source=_MARKER.sub("[marker removed]", source_text),
+        answer=_MARKER.sub("[marker removed]", answer),
     )
+    # A checker should give the same verdict twice. Other model families may
+    # reject the parameter, which would disable the check, so it is not sent.
+    steady = {"temperature": 0} if settings.model_simple.startswith("gpt-4") else {}
 
     try:
         response = _client.chat.completions.create(
             model=settings.model_simple,
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
+            **steady,
         )
     except Exception as exc:
-        LOGGER.warning("LLM judge call failed: %s", exc)
+        log_failure(LOGGER, logging.WARNING, "LLM judge call failed", exc)
         return _judge_unavailable()
 
     raw = response.choices[0].message.content or "{}"
@@ -113,10 +122,9 @@ def check_hallucination(answer: str, sources: list[Source]) -> str | None:
         parsed = json.loads(raw)
         verdict = parsed["verdict"]
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        # The raw reply can quote the answer being checked: log its size only.
         LOGGER.warning(
-            "LLM judge returned unparseable response %r: %s",
-            raw[:200],
-            exc,
+            "LLM judge returned an unparseable response (%d chars): %s", len(raw), describe(exc)
         )
         return _judge_unavailable()
 

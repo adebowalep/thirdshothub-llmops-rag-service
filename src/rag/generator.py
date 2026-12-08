@@ -7,7 +7,9 @@ change tone, response constraints, or the citation style; this module
 just renders it.
 """
 
+import hashlib
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -48,6 +50,15 @@ def render_system_prompt(sources: list[Source]) -> str:
     )
     template = _env.get_template("rag_system.j2")
     return template.render(contexts=contexts)
+
+
+@lru_cache(maxsize=1)
+def prompt_version() -> str:
+    """Short hash of the prompt templates, recorded on each request trace."""
+    digest = hashlib.sha256()
+    for path in sorted(_PROMPTS_DIR.glob("*.j2")):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
 
 
 def completion_limit() -> dict:

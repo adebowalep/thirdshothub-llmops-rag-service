@@ -15,12 +15,15 @@ The diagram is in the [README](../README.md#architecture).
 | Classification | `src/gateway/classifier.py` | `gpt-4o-mini`; failures route to the larger model |
 | Retrieval | `src/rag/retriever.py` | Cosine search, plus named products or a category table |
 | Generation | `src/rag/generator.py`, `prompts/rag_system.j2` | Context framed as data |
-| Output checks | `src/guardrails/llm_judge/`, `llm_guard/output_guards.py` | Groundedness, then off-topic |
+| Output checks | `src/guardrails/answer_checks.py`, `llm_judge/`, `llm_guard/output_guards.py` | Empty or prompt-leaking answer, groundedness, then off-topic |
 | Completeness | `src/rag/completeness.py` | Appends requested catalog values the model omitted |
 | Output redaction | `src/guardrails/redaction.py` | Answer and source text |
 | Cache store | `src/cache/semantic.py` | Only answers that received a verdict |
 
 The streaming route follows the same order, without the cache.
+
+Spans are filtered at export (`src/tracing/safe_export.py`), so no stage or library can send content
+to the tracing backend.
 
 ## Structured queries
 
@@ -38,7 +41,7 @@ its hash and where it came from, plus deletion markers. Exact answers and cache 
 |---|---|
 | New or changed product file | Embed, upsert, then replace the manifest atomically |
 | Same content again | No-op |
-| Invalid update | Quarantined; previous version stays |
+| Invalid update, or text that reads as instructions | Quarantined; previous version stays |
 | `{"action": "delete", "product_id": ...}` | Marked deleted first, then removed from the index |
 | File removed from the inbox | Nothing |
 | Restart | Inbox files newer than the manifest are applied |
@@ -72,6 +75,7 @@ output redaction.
 | `JUDGE_FAIL_CLOSED` | false | Block when the judge fails |
 | `STREAM_BUFFER_UNTIL_CHECKED` | false | Send nothing until output checks pass |
 | `TRACING_BACKEND` | `phoenix` | `none` disables tracing |
+| `TRACE_CONTENT` | false | Export redacted question and answer text ([policy](SECURITY.md#telemetry-policy)) |
 | `PHOENIX_HOST` | `0.0.0.0` | Set `127.0.0.1` on a shared host |
 | `COST_LOG_PATH` | `data/cost_log.jsonl` | Runtime file, git-ignored |
 

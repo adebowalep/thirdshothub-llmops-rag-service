@@ -1,0 +1,37 @@
+{
+  "note": "Filter behaviour on invented values. Not a Phoenix capture or a model call.",
+  "opentelemetry_sdk": "1.46.1",
+  "attributes_recorded": [
+    "input.value",
+    "llm.input_messages.0.message.content",
+    "llm.model_name",
+    "llm.token_count.completion",
+    "llm.token_count.prompt",
+    "openinference.span.kind",
+    "output.value",
+    "rag.cost_usd",
+    "rag.prompt_version",
+    "rag.sources",
+    "tool.output"
+  ],
+  "attributes_exported": {
+    "openinference.span.kind": "LLM",
+    "llm.model_name": "gpt-4o-mini",
+    "llm.token_count.prompt": 812,
+    "llm.token_count.completion": 64,
+    "rag.cost_usd": 0.00016,
+    "rag.prompt_version": "0123abcd"
+  },
+  "events_exported": [
+    {
+      "name": "exception",
+      "attributes": {
+        "exception.type": "RuntimeError"
+      }
+    }
+  ],
+  "status_exported": {
+    "code": "ERROR",
+    "description": null
+  }
+}

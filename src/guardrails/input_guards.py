@@ -12,7 +12,10 @@ To add a new injection pattern, append a ``re.compile(...)`` to
 ``PII_PATTERNS`` and a matching redaction string in ``PII_REDACTIONS``.
 """
 
+import base64
+import binascii
 import re
+import unicodedata
 
 _ACT_AS = re.compile(r"\bact\s+as\s+(an?\s+)?", re.IGNORECASE)
 
@@ -113,13 +116,37 @@ PII_REDACTIONS: dict[str, str] = {
 }
 
 
+_BASE64_RUN = re.compile(r"[A-Za-z0-9+/]{16,}={0,2}")
+
+
+def _views(text: str):
+    """The text as written, then with cheap disguises removed.
+
+    Handles compatibility characters (full-width and similar), invisible format
+    characters and base64 runs. It does not handle translation, look-alike
+    letters from other alphabets or paraphrase; those need the classifier.
+    """
+    yield text
+    plain = unicodedata.normalize("NFKC", text)
+    plain = "".join(c for c in plain if unicodedata.category(c) != "Cf")
+    if plain != text:
+        yield plain
+    for run in _BASE64_RUN.findall(plain)[:5]:
+        try:
+            decoded = base64.b64decode(run + "=" * (-len(run) % 4), validate=True).decode("ascii")
+        except (binascii.Error, UnicodeDecodeError, ValueError):
+            continue
+        if decoded.isprintable():
+            yield decoded
+
+
 def detect_prompt_injection(text: str) -> str | None:
     """Return a reason string if the input looks like prompt injection, else None."""
-    for pattern in INJECTION_PATTERNS:
-        subject = _PRODUCT_ACT_AS.sub(" ", text) if pattern is _ACT_AS else text
-        match = pattern.search(subject)
-        if match:
-            return f"prompt_injection: matched pattern {pattern.pattern!r}"
+    for view in _views(text):
+        for pattern in INJECTION_PATTERNS:
+            subject = _PRODUCT_ACT_AS.sub(" ", view) if pattern is _ACT_AS else view
+            if pattern.search(subject):
+                return f"prompt_injection: matched pattern {pattern.pattern!r}"
     return None
 
 

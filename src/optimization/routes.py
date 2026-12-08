@@ -13,9 +13,11 @@ redacted from tokens as they are released.
 
 By default the hallucination judge runs once the stream completes and is
 advisory only: it sets ``blocked_by`` on the final event but cannot retract
-tokens already sent. With ``STREAM_BUFFER_UNTIL_CHECKED=true`` nothing is
-sent until the same output checks as ``/query`` pass, which gives up the
-time-to-first-token benefit.
+tokens already sent. With ``STREAM_BUFFER_UNTIL_CHECKED=true`` (strict mode,
+recommended where a wrong or sensitive answer matters) nothing is sent until
+the same output checks as ``/query`` pass, and an unavailable judge withholds
+the answer. Strict mode gives up the time-to-first-token benefit. Neither mode
+reads or writes the semantic cache.
 """
 
 import json
@@ -32,18 +34,27 @@ from src.cost.tracker import log_request
 from src.gateway.controls import require_access, require_budget
 from src.gateway.classifier import classify
 from src.gateway.router import catalog_response, select_model
+from src.guardrails.answer_checks import public_reason, reject_reason
 from src.guardrails.llm_guard.input_guards import detect_pii, detect_prompt_injection
-from src.guardrails.llm_judge.output_guards import check_hallucination, is_off_topic
+from src.guardrails.llm_judge.output_guards import (
+    check_hallucination,
+    is_off_topic,
+    last_check_unverified,
+    reset_check_status,
+)
 from src.guardrails.redaction import StreamRedactor, redact_response, redact_text
 from src.guardrails.wrapper import (
     SAFE_BLOCKED_MESSAGE,
     SAFE_FILTERED_MESSAGE,
     _safe_response,
 )
-from src.models import QueryResponse
+from src.models import QueryResponse, TokenUsage
 from src.optimization.streaming import stream_completion
+from src.pricing import MODEL_PRICING, compute_cost
 from src.rag.completeness import missing_details
+from src.rag.generator import render_system_prompt
 from src.rag.retriever import confidence_of, retrieve
+from src.safe_log import log_failure
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -98,10 +109,10 @@ def _stream(
             yield from _exact_events(exact, pii_found)
         else:
             yield from _answer_events(question, top_k, pii_found)
-    except Exception:
+    except Exception as exc:
         # The 200 status is already sent, so report the failure in-band and
         # keep internal details out of the client.
-        LOGGER.exception("Streaming request failed")
+        log_failure(LOGGER, logging.ERROR, "Streaming request failed", exc)
         metrics.increment("stream_errors")
         yield _sse_event({"type": "error", "message": STREAM_ERROR_MESSAGE})
 
@@ -114,8 +125,31 @@ def _exact_events(exact: QueryResponse, pii_found: list[str]) -> Iterator[str]:
     yield _sse_event({"type": "done", "response": json.loads(response.model_dump_json())})
 
 
+def _log_unfinished(model: str, query_type: str, question: str, sources, received: str) -> None:
+    """Count the spend of a stream that ended early (disconnect or failure).
+
+    The provider sends token usage only at the end, so it is estimated at about
+    four characters per token. Without this, abandoned streams would not count
+    towards the daily limit.
+    """
+    usage = TokenUsage(
+        prompt_tokens=(len(render_system_prompt(sources)) + len(question)) // 4,
+        completion_tokens=len(received) // 4,
+    )
+    cost = compute_cost(model, usage) if model in MODEL_PRICING else 0.0
+    log_request(model, usage, cost, "stream_incomplete")
+    metrics.increment("streams_incomplete")
+
+
 def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[str]:
-    buffered = settings.stream_buffer_until_checked
+    """Stream one generated answer.
+
+    Interactive mode (default) sends tokens as they arrive and can only flag a
+    bad answer afterwards. Strict mode (``STREAM_BUFFER_UNTIL_CHECKED=true``)
+    sends nothing until every check has returned a passing verdict, and withholds
+    the answer if the judge cannot give one.
+    """
+    strict = settings.stream_buffer_until_checked
     query_type = classify(question)
     model = select_model(query_type)
     sources = retrieve(question, top_k=top_k)
@@ -123,39 +157,58 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
 
     redactor = StreamRedactor()
     held: list[str] = []
+    received: list[str] = []
     answer = ""
     usage = None
     cost = 0.0
 
-    for piece in stream_completion(question, sources, model):
-        if isinstance(piece, tuple):
-            answer, usage, cost = piece
-            break
-        if safe := redactor.feed(piece):
-            if buffered:
-                held.append(safe)
-            else:
-                yield _sse_event({"type": "token", "content": safe})
+    try:
+        for piece in stream_completion(question, sources, model):
+            if isinstance(piece, tuple):
+                answer, usage, cost = piece
+                break
+            received.append(piece)
+            if safe := redactor.feed(piece):
+                if strict:
+                    held.append(safe)
+                else:
+                    yield _sse_event({"type": "token", "content": safe})
+        if usage is None:
+            raise RuntimeError("model stream ended without a final result")
+        log_request(model, usage, cost, query_type)
+    finally:
+        if usage is None:
+            _log_unfinished(model, query_type, question, sources, "".join(received))
+
     if tail := redactor.flush():
-        if buffered:
+        if strict:
             held.append(tail)
         else:
             yield _sse_event({"type": "token", "content": tail})
 
-    log_request(model, usage, cost, query_type)
-
-    flag = check_hallucination(answer, sources)
-    if buffered and not flag:
+    flag = reject_reason(answer)
+    if not flag:
+        reset_check_status()
+        flag = check_hallucination(answer, sources)
+        # Read at once: each resumption of this generator has its own context.
+        if strict and not flag and last_check_unverified():
+            flag = "hallucination_check_unavailable"
+    if strict and not flag:
         flag = is_off_topic(answer)
+
     if flag:
         metrics.increment("stream_answers_flagged")
+        if strict:
+            blocked = _safe_response(SAFE_FILTERED_MESSAGE, blocked_by=public_reason(flag))
+            yield _sse_event({"type": "done", "response": json.loads(blocked.model_dump_json())})
+            return
         flag, _ = redact_text(flag)
     elif settings.completeness_check:
         if extra := missing_details(question, answer):
             metrics.increment("answers_completed")
             answer += extra
             extra, _ = redact_text(extra)
-            if buffered:
+            if strict:
                 held.append(extra)
             else:
                 yield _sse_event({"type": "token", "content": extra})
@@ -170,13 +223,9 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
             cost_usd=cost,
         )
     )
-    if buffered and flag:
-        response = _safe_response(SAFE_FILTERED_MESSAGE, blocked_by=flag)
-    else:
-        for token in held:
-            yield _sse_event({"type": "token", "content": token})
-        notes = _notes(flag, pii_found, output_pii)
-        response = response.model_copy(update={"blocked_by": notes})
+    for token in held:
+        yield _sse_event({"type": "token", "content": token})
+    response = response.model_copy(update={"blocked_by": _notes(flag, pii_found, output_pii)})
     yield _sse_event({"type": "done", "response": json.loads(response.model_dump_json())})
 
 

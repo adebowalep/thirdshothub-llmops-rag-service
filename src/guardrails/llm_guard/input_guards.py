@@ -37,6 +37,10 @@ text — PII in a product FAQ is almost always accidental.
 import re as _re
 import threading as _threading
 
+from src.safe_log import quiet_ml_loggers
+
+quiet_ml_loggers()  # before the scanners are built, so their findings are not logged
+
 # Workaround for llm-guard upstream bug
 # (https://github.com/protectai/llm-guard/issues/337):
 # Anonymize.__init__ accepts a `language` parameter but ignores it,

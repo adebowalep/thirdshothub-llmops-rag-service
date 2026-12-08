@@ -1,6 +1,7 @@
 # Engineering review
 
-A review of the submitted course project, what was changed, and what is still open. Severity reflects
+A review of the submitted course project, what was changed, and what is still open. Later changes are
+in the [final hardening audit](FINAL_HARDENING_AUDIT.md). Severity reflects
 impact if the service handled real users, and on how credible the project looks to a reviewer.
 
 ## Findings
@@ -75,4 +76,4 @@ These need a running service and paid API calls, so they were not run.
 1. A structured query path for superlative, list and comparison questions, measured against the
    current recall figures.
 2. A larger evaluation set that exercises routing and guards, repeated at least three times.
-3. Redaction of traced model responses.
+3. A controlled, repeated comparison on the [reserved questions](../data/eval/v2/README.md).

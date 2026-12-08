@@ -23,6 +23,7 @@ from src.config import settings
 from src.cost.tracker import log_request
 from src.models import TokenUsage
 from src.pricing import compute_cost
+from src.safe_log import log_failure
 
 LOGGER = logging.getLogger(__name__)
 
@@ -77,7 +78,7 @@ def classify(question: str) -> QueryType:
         )
     except Exception as exc:
         # Routing is an optimisation; losing it should not lose the answer.
-        LOGGER.warning("Classifier call failed; routing to complex: %s", exc)
+        log_failure(LOGGER, logging.WARNING, "Classifier call failed; routing to complex", exc)
         metrics.increment("classifier_failures")
         return "complex"
     _log_classification_cost(response)
