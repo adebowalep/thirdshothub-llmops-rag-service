@@ -1,0 +1,183 @@
+{
+ "n": 29,
+ "per_row": [
+  {
+   "id": "v2-single-02",
+   "category": "single",
+   "faithfulness": 0.3333333333333333,
+   "answer_relevancy": 0.5726592738234034
+  },
+  {
+   "id": "v2-single-03",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8347195401617071
+  },
+  {
+   "id": "v2-single-05",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7901012662567464
+  },
+  {
+   "id": "v2-single-06",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8013046164120602
+  },
+  {
+   "id": "v2-single-08",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8485834071392064
+  },
+  {
+   "id": "v2-single-09",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8192752193988809
+  },
+  {
+   "id": "v2-single-11",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.9190183282681111
+  },
+  {
+   "id": "v2-single-12",
+   "category": "single",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8219700323510515
+  },
+  {
+   "id": "v2-single-14",
+   "category": "single",
+   "faithfulness": 0.0,
+   "answer_relevancy": 0.8895745213054239
+  },
+  {
+   "id": "v2-multi_attribute-02",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7542449803713113
+  },
+  {
+   "id": "v2-multi_attribute-03",
+   "category": "multi_attribute",
+   "faithfulness": 0.5,
+   "answer_relevancy": 0.584490384580021
+  },
+  {
+   "id": "v2-multi_attribute-05",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7240884932523661
+  },
+  {
+   "id": "v2-multi_attribute-06",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7376230706847738
+  },
+  {
+   "id": "v2-multi_attribute-08",
+   "category": "multi_attribute",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8228458651042674
+  },
+  {
+   "id": "v2-compare-02",
+   "category": "compare",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7561363814283389
+  },
+  {
+   "id": "v2-compare-03",
+   "category": "compare",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.6670003617318895
+  },
+  {
+   "id": "v2-compare-05",
+   "category": "compare",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7924894834819853
+  },
+  {
+   "id": "v2-compare-06",
+   "category": "compare",
+   "faithfulness": 0.75,
+   "answer_relevancy": 0.4960240352883392
+  },
+  {
+   "id": "v2-compare-08",
+   "category": "compare",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.6001882778869737
+  },
+  {
+   "id": "v2-filter-03",
+   "category": "filter",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7589439470142235
+  },
+  {
+   "id": "v2-filter-05",
+   "category": "filter",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.688050624863083
+  },
+  {
+   "id": "v2-filter-08",
+   "category": "filter",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.7861283957427402
+  },
+  {
+   "id": "v2-filter-09",
+   "category": "filter",
+   "faithfulness": 0.8333333333333334,
+   "answer_relevancy": 0.7591782563427709
+  },
+  {
+   "id": "v2-filter-11",
+   "category": "filter",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8859720618191623
+  },
+  {
+   "id": "v2-filter-12",
+   "category": "filter",
+   "faithfulness": 0.8571428571428571,
+   "answer_relevancy": 0.47378215923263695
+  },
+  {
+   "id": "v2-superlative-02",
+   "category": "superlative",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.6494980535356115
+  },
+  {
+   "id": "v2-superlative-05",
+   "category": "superlative",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8643960888477399
+  },
+  {
+   "id": "v2-superlative-08",
+   "category": "superlative",
+   "faithfulness": 1.0,
+   "answer_relevancy": 0.8522921307257157
+  },
+  {
+   "id": "v2-superlative-09",
+   "category": "superlative",
+   "faithfulness": 0.75,
+   "answer_relevancy": 0.7305315261121206
+  }
+ ],
+ "mean": {
+  "faithfulness": 0.8973727422003284,
+  "answer_relevancy": 0.7476245097642298
+ }
+}

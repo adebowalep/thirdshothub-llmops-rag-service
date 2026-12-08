@@ -54,7 +54,7 @@ cache validity checks, the evaluation harness and CI.
 | Questions answered exactly, with no model call | **48 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **541 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **543 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
@@ -69,8 +69,21 @@ cache validity checks, the evaluation harness and CI.
 Neither RAGAS difference is distinguishable from zero (paired 95% intervals). A first version of the
 new code lowered both (0.89 and 0.76); the causes were fixed and the run repeated
 ([history](docs/EVALUATION.md#third-run-after-the-fixes)). The fixes were written against these
-questions. These runs predate the [final hardening](docs/FINAL_HARDENING_AUDIT.md), which changed
-the judge prompt and output checks and has not been run live.
+questions. These runs predate the [final hardening](docs/FINAL_HARDENING_AUDIT.md).
+
+**Repeated comparison on 59 other questions** (three runs each,
+[details and limits](docs/EVALUATION.md#controlled-comparison)):
+
+| Result | Original | Before hardening | Hardened (current) |
+|---|---|---|---|
+| Answers containing all required facts | 0.64 | **0.83** | 0.80 |
+| Product recall | 0.77 | **0.89** | 0.85 |
+| RAGAS faithfulness | 0.85 | **0.92** | 0.91 |
+| RAGAS answer relevancy | 0.77 | 0.74 | 0.76 |
+
+The current code gives more complete answers than the original (paired 95% interval +0.05 to +0.29).
+The security hardening did **not** improve answers: it withholds more of them, including some correct
+ones. Same author wrote the code and questions; labels are unreviewed.
 
 **Earlier implementation, measured with real API calls** (one run, 30 questions, `gpt-4o`):
 
@@ -339,8 +352,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 - Not hosted: there is no public demo and no recording. A [demo script and runbook](demo/DEMO_RUNBOOK.md)
   are ready to run.
-- The live comparison is one run per version. Model and judge output varies between runs: three
-  answers given in one run were withheld by the judge in the next.
+- The judge withholds some correct answers, more often since the hardening, and its verdicts vary
+  between runs.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
   the model; it is not answered exactly.
 - Completeness checks that requested values are present, not that the model's statements are right.
@@ -350,8 +363,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Review the [v2 benchmark](data/eval/v2/README.md) labels, then run the planned three-repetition
-   comparison.
+1. Record why an answer is withheld, fix the judge's false rejections, and test the fix on new
+   questions.
 2. Reference answers, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.

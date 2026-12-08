@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Paid: three versions x three repetitions on the v2 reserved questions, then RAGAS.
-# Expected about $2-3; capped near $4.50. Safe to re-run: finished steps are skipped.
+# Answer spend is capped at $0.30 a run ($2.70 in all); RAGAS judge spend is not capped. Safe to re-run: finished steps are skipped.
 #
 # Layout next to this script (from `git archive` and `git clone`):
 #   original/ previous/ hardened/   the code each server runs
@@ -23,7 +23,7 @@ export PYTHONPATH=. TRACING_BACKEND=none CHROMA_PATH=data/chroma COST_LOG_PATH=d
 export RATE_LIMIT_PER_MINUTE=100000 API_KEYS= ALLOW_UNAUTHENTICATED=false
 export MODEL_SIMPLE=gpt-4o-mini MODEL_COMPLEX=gpt-4o MODEL_BUDGET= EMBEDDING_MODEL=text-embedding-3-small
 export STRUCTURED_ANSWERS=true COMPLETENESS_CHECK=true JUDGE_FAIL_CLOSED=false
-commit_of() { case "$1" in original) echo fcf2b74;; previous) echo 9dd0cf1;; hardened) echo dbdbf65;; esac; }
+commit_of() { case "$1" in original) echo fcf2b74;; previous) echo 9dd0cf1;; hardened) echo a4de8db;; esac; }
 
 SERVER=""
 cleanup() {
