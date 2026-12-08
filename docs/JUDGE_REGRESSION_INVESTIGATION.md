@@ -143,24 +143,38 @@ This is a judgement call, and the numbers above are what a reader needs to disag
 **Reducing false rejections alone would be the wrong target.** The reported regression is one
 wording of one question. False acceptance is more common and more harmful.
 
-### Candidate, not yet measured
+### The candidate prompt: measured, not adopted
 
 [`candidate.j2`](../data/eval/judge/prompts/candidate.j2) (configuration `E`) keeps the fence and
 temperature `0`, narrows the refusal rule and adds rules for false denials and for superlatives
-across product types. It only adds ways to reject, except the instruction to compare like with like.
-It was written from the failures above, so a good result on these cases would show the fix works on
-them, not that it generalises. It is **not** used by the service. Testing it costs about $0.06:
+across product types. It was written from the failures above. The condition for adopting it was
+committed before it ran: false acceptance below D's **and** false rejection not above D's. It was
+then run once, 220 calls, about $0.06.
 
-```bash
-uv run python scripts/judge_experiment.py run --approve-spend
-```
+| Config | False rejection (22 grounded) | False acceptance (19 unsupported) |
+|---|---|---|
+| D (current) | 0.155 | 0.368 |
+| E (candidate) | **0.273** | **0.158** |
 
-Adopt it only if its false acceptance is below D's and its false rejection is not above D's, then
-confirm on questions written afterwards.
+Paired change in how often answers are accepted, E minus D: unsupported -0.211 (95% interval -0.400
+to -0.053), grounded -0.118 (-0.255 to 0.000).
 
-If a prompt cannot do this, the targeted alternative is to check numeric claims (thresholds, highest,
-lowest) in code against the catalog, which the exact-answer path already reads, and leave the judge
-for descriptive claims.
+**It fails the condition, so the service keeps D.** It is a real trade: far fewer false answers pass,
+and more correct ones are blocked.
+
+| Effect | Cases |
+|---|---|
+| Now rejects | The invented edge-guard claim (5/5 accepted before, 0/5 now), two of three "nothing over 8.35 oz" answers, most "nothing above $185" answers |
+| Still accepts | Both "most expensive widebody" answers that name an elongated paddle; one "nothing over 8.35 oz" wording |
+| Newly rejects, correct | The *other* lightest-shoes wording (still comparing with a paddle, despite the new rule); a polite off-topic refusal, because it "mentions pasta recipes"; the right over-8.35 oz answer, by misreading a range of 8.1-8.3 oz as exceeding 8.35 |
+
+E was run later than A to D, with the same model snapshot. These cases shaped the prompt, so even its
+gains are not evidence about new questions.
+
+**Next step.** The remaining errors are mostly arithmetic and ranking over a set, which this model
+does unreliably whatever the instruction. Check thresholds, highest and lowest claims in code against
+the catalog, which the exact-answer path already reads, and leave the judge for descriptive claims.
+This has not been built or measured.
 
 ## Diagnostics added
 

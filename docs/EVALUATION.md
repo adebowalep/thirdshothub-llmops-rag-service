@@ -217,8 +217,8 @@ nothing about unseen ones. No expected answer was changed.
 | Defect | Class | What is known | Action |
 |---|---|---|---|
 | Judge withholds different answers between runs (`compare-06`, `filter-20`, `multi_attribute-09`, `injection-12`) | Evaluator and guard variability | At `temperature=0`, fewer test verdicts varied (2 cases of 44, against 4 or 5), not none | `temperature=0` for `gpt-4` family judges |
-| Judge accepts false denials, self-contradictions and a claim added after "I don't have that information" | Guard false acceptance | [32% to 37% of unsupported test answers](JUDGE_REGRESSION_INVESTIGATION.md#result) in every configuration | Not fixed. A candidate prompt is written and unmeasured |
-| One correct lightest-shoes wording withheld | Guard false rejection | Caused by the prompt fence; the judge compares the shoe with a paddle | Not fixed; the candidate prompt addresses it, unmeasured |
+| Judge accepts false denials, self-contradictions and a claim added after "I don't have that information" | Guard false acceptance | [32% to 37% of unsupported test answers](JUDGE_REGRESSION_INVESTIGATION.md#result) in every configuration | Not fixed. A [candidate prompt](JUDGE_REGRESSION_INVESTIGATION.md#the-candidate-prompt-measured-not-adopted) halved it but blocked more correct answers; not adopted |
+| One correct lightest-shoes wording withheld | Guard false rejection | Caused by the prompt fence; the judge compares the shoe with a paddle | Not fixed; the candidate prompt rejected both wordings |
 | Completeness score passed "no paddle is over 8.35 oz" | Scoring flaw | It only looked for the expected name in the text | Live rows now record `denies_a_match`; historical files and scores unchanged |
 | Singular and plural wording of a named product missed the cache | Cache false miss | The guard counted the category word | Fixed, unit-tested; not re-run live |
 | `v2` label for bags under $90 omits a $74.50 backpack filed as an accessory (`v2-filter-09`) | Label conflicts with catalog | Found by reading | Frozen file unchanged; [flagged for review](../data/eval/v2_review/NEEDS_JUDGEMENT.md) |

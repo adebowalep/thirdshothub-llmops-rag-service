@@ -184,7 +184,7 @@ def report(calls: list[dict], cases: list[dict]) -> str:
         "# Judge experiment", "",
         f"Model `{MODEL}`. {len(calls)} calls. A: original prompt, default temperature. "
         "B: revised prompt, default. C: original, 0. D: revised, 0 (the hardened code). "
-        "E: untested candidate, 0.", "",
+        "E: candidate, 0 (not used by the service).", "",
         "| Config | Calls | False rejection (grounded) | False acceptance (unsupported) "
         "| Invalid | Unstable cases | Mean ms | USD |",
         "|---|---|---|---|---|---|---|---|",

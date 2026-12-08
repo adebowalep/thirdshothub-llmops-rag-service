@@ -107,6 +107,6 @@ acceptance, and the classifier blocking messages that carried personal data and 
 
 ## Next
 
-1. Measure the [candidate judge prompt](JUDGE_REGRESSION_INVESTIGATION.md#candidate-not-yet-measured) (about $0.06), then confirm on new questions.
+1. Check numeric and ranking claims against the catalog in code; a [stricter prompt alone was not enough](JUDGE_REGRESSION_INVESTIGATION.md#the-candidate-prompt-measured-not-adopted). Confirm on new questions.
 2. Have the `v2` labels reviewed.
 3. Check the classifier's behaviour on ordinary questions that contain personal details.

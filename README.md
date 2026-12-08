@@ -379,8 +379,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Reduce the judge's false acceptance: measure the candidate prompt, or check numeric claims against
-   the catalog in code, then confirm on new questions.
+1. Check the judge's numeric and ranking claims against the catalog in code, then confirm on new
+   questions. A stricter prompt cut false acceptance but blocked more correct answers.
 2. Reference answers, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.
