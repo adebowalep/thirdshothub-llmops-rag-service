@@ -90,8 +90,8 @@ def test_decorator_creates_spans_and_returns_response_with_trace_id():
 
     # Root span carries the RAG-level metadata
     root_attrs = _attrs(root_span)
-    assert root_attrs["input.value"] == "How much does Selkirk weigh?"
-    assert root_attrs["output.value"] == "Selkirk weighs 7.8 oz."
+    # This span is written before the output checks: it carries no text.
+    assert not {"input.value", "output.value", "rag.sources"} & set(root_attrs)
     assert root_attrs["rag.confidence"] == pytest.approx(0.8)
     assert root_attrs["rag.cost_usd"] == pytest.approx(0.0042)
     assert root_attrs["rag.top_k"] == 2
@@ -103,7 +103,7 @@ def test_decorator_creates_spans_and_returns_response_with_trace_id():
     # Generation child span carries token + model attributes
     gen_attrs = _attrs(gen_span)
     assert gen_attrs["llm.model_name"] == "gpt-4o-mini"
-    assert gen_attrs["output.value"] == "Selkirk weighs 7.8 oz."
+    assert not {"input.value", "output.value"} & set(gen_attrs)
     assert gen_attrs["llm.token_count.prompt"] == 100
     assert gen_attrs["llm.token_count.completion"] == 20
     assert gen_attrs["llm.token_count.total"] == 120
@@ -123,11 +123,13 @@ def test_decorator_records_error_and_reraises():
         with pytest.raises(RuntimeError, match="retrieval failed"):
             boom("any question")
 
-    # The root span was marked ERROR and the exception recorded
+    # The root span was marked ERROR with the type only, never the message
     root_span.set_status.assert_called_once()
     status = root_span.set_status.call_args.args[0]
     assert status.status_code == StatusCode.ERROR
-    root_span.record_exception.assert_called_once()
+    root_span.record_exception.assert_not_called()
+    assert _attrs(root_span)["error.type"] == "RuntimeError"
+    assert "retrieval failed" not in str(root_span.method_calls)
 
     # No second (generation) span was created — side_effect would raise
     assert tracer.start_as_current_span.call_count == 1

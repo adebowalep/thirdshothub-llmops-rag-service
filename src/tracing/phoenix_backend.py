@@ -2,13 +2,13 @@
 
 Embedded mode (the default): ``phoenix.launch_app()`` starts an
 in-process Phoenix UI at ``http://{host}:{port}`` — no Docker, no
-signup. ``phoenix.otel.register(...)`` then registers an OpenTelemetry
-``TracerProvider`` so spans are exported to that Phoenix instance, and
-``OpenAIInstrumentor`` auto-traces every OpenAI SDK call.
+signup. Spans are exported to it through an allowlisting exporter
+(``safe_export``), and ``OpenAIInstrumentor`` traces every OpenAI SDK call
+with content capture turned off.
 
 The decorator emits a root ``rag_query`` span carrying RAG metadata
 (latency, confidence, cost, top_k, model) plus a child ``rag_generation``
-span carrying token counts and the answer text. The trace_id (32-char
+span carrying token counts. Neither carries question or answer text. The trace_id (32-char
 hex) is injected back into the returned ``QueryResponse``.
 
 When tracing is uninitialised (e.g. during tests, before ``init_tracing``
@@ -27,10 +27,15 @@ from opentelemetry.trace import Status, StatusCode
 from src.config import settings
 from src.models import QueryResponse
 from src.rag import run_pipeline
-from src.tracing.base import summarize_sources
 
 _tracer_provider = None
 _phoenix_session = None
+
+_HIDDEN_CONTENT = (
+    "INPUTS", "OUTPUTS", "INPUT_MESSAGES", "OUTPUT_MESSAGES", "INPUT_TEXT",
+    "OUTPUT_TEXT", "PROMPTS", "CHOICES", "EMBEDDINGS_TEXT", "EMBEDDINGS_VECTORS",
+    "EMBEDDING_VECTORS", "LLM_INVOCATION_PARAMETERS", "RETRIEVAL_DOCUMENTS",
+)
 
 
 def init_tracing() -> None:
@@ -54,15 +59,19 @@ def init_tracing() -> None:
 
     if _tracer_provider is None:
         from openinference.instrumentation.openai import OpenAIInstrumentor
-        from phoenix.otel import register
 
+        from src.tracing import otlp
+
+        # The instrumentation records prompts and raw model output by default,
+        # before any redaction. Turn that off at the source; the exporter
+        # allowlist (src/tracing/safe_export.py) enforces it again.
+        for name in _HIDDEN_CONTENT:
+            os.environ[f"OPENINFERENCE_HIDE_{name}"] = "true"
         endpoint = (
             f"http://{settings.phoenix_host}:{settings.phoenix_port}/v1/traces"
         )
-        _tracer_provider = register(
-            project_name=settings.phoenix_project_name,
-            endpoint=endpoint,
-            verbose=False,
+        _tracer_provider = otlp.install(
+            endpoint, settings.phoenix_project_name, settings.trace_content
         )
         OpenAIInstrumentor().instrument(tracer_provider=_tracer_provider)
 
@@ -93,8 +102,11 @@ def trace_rag_query(
     @functools.wraps(fn)
     def wrapper(question: str, *args, **kwargs) -> QueryResponse:
         tracer = otel_trace.get_tracer("src.tracing.phoenix_backend")
-        with tracer.start_as_current_span("rag_query") as span:
-            span.set_attribute("input.value", question)
+        # No question, answer or source text is set here: this runs before the
+        # output checks and redaction.
+        with tracer.start_as_current_span(
+            "rag_query", record_exception=False, set_status_on_exception=False
+        ) as span:
             for k, v in kwargs.items():
                 _set_str_attr(span, f"rag.input.{k}", v)
 
@@ -102,16 +114,14 @@ def trace_rag_query(
             try:
                 response = fn(question, *args, **kwargs)
             except Exception as exc:
-                span.set_status(Status(StatusCode.ERROR, str(exc)))
-                span.record_exception(exc)
+                span.set_status(Status(StatusCode.ERROR))
+                span.set_attribute("error.type", type(exc).__name__)
                 raise
 
             latency_ms = (time.perf_counter() - start) * 1000
 
             with tracer.start_as_current_span("rag_generation") as gen:
                 gen.set_attribute("llm.model_name", response.model)
-                gen.set_attribute("input.value", question)
-                gen.set_attribute("output.value", response.answer)
                 gen.set_attribute(
                     "llm.token_count.prompt", response.tokens.prompt_tokens
                 )
@@ -124,15 +134,11 @@ def trace_rag_query(
                 )
                 gen.set_attribute("rag.cost_usd", response.cost_usd)
 
-            span.set_attribute("output.value", response.answer)
             span.set_attribute("rag.latency_ms", latency_ms)
             span.set_attribute("rag.confidence", response.confidence)
             span.set_attribute("rag.cost_usd", response.cost_usd)
             span.set_attribute("rag.top_k", len(response.sources))
             span.set_attribute("rag.model", response.model)
-            span.set_attribute(
-                "rag.sources", str(summarize_sources(response))
-            )
 
             ctx = span.get_span_context()
             trace_id = (

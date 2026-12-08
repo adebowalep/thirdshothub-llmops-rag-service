@@ -16,6 +16,7 @@ from src.models import QueryResponse, Source, TokenUsage
 from src.rag.retriever import FACTS_PREFIX, product_source
 from src.spans import span
 from src.tracing import traced_pipeline
+from src.safe_log import log_failure
 
 LOGGER = logging.getLogger(__name__)
 CATALOG_MODEL = "catalog"
@@ -31,8 +32,8 @@ def catalog_response(question: str) -> QueryResponse | None:
     try:
         catalog = load_catalog()
         result = answer_from_catalog(plan_query(question, catalog), catalog)
-    except Exception:  # fall back to the model rather than fail the request
-        LOGGER.warning("Catalog answer failed; using the model", exc_info=True)
+    except Exception as exc:  # fall back to the model rather than fail the request
+        log_failure(LOGGER, logging.WARNING, "Catalog answer failed; using the model", exc)
         metrics.increment("planner_failures")
         return None
     if result is None:

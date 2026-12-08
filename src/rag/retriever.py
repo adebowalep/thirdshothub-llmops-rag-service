@@ -16,6 +16,7 @@ from src.catalog.attributes import LABELS, value_of
 from src.catalog.store import Catalog, read_manifest
 from src.models import Source
 from src.vectordb import chunk_product, embed_query, query
+from src.safe_log import log_failure
 
 LOGGER = logging.getLogger(__name__)
 
@@ -84,7 +85,7 @@ def retrieve(question: str, top_k: int = 5) -> list[Source]:
         deleted = (read_manifest() or {}).get("deleted", {})
         semantic = [s for s in semantic if s.doc_id not in deleted]
         return _augment(question, semantic, load_catalog(), top_k)
-    except Exception:  # structured lookup is an enhancement, not a dependency
-        LOGGER.warning("Catalog lookup failed; using semantic results", exc_info=True)
+    except Exception as exc:  # structured lookup is an enhancement, not a dependency
+        log_failure(LOGGER, logging.WARNING, "Catalog lookup failed; using semantic results", exc)
         metrics.increment("planner_failures")
         return semantic

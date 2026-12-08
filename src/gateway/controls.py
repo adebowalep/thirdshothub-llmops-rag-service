@@ -30,6 +30,7 @@ from fastapi.responses import JSONResponse
 
 from src import metrics
 from src.config import settings
+from src.safe_log import describe, log_failure
 
 LOGGER = logging.getLogger(__name__)
 
@@ -205,9 +206,40 @@ class BodyLimitMiddleware:
         return await self.app(scope, replay, send)
 
 
+class SafeErrorMiddleware:
+    """Turn an unexpected error into a generic 500 without logging its message.
+
+    An ``exception_handler(Exception)`` is not enough: Starlette re-raises after
+    it, and the server then logs the full traceback, message included.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started = False
+
+        async def tracked(message):
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracked)
+        except Exception as exc:
+            log_failure(LOGGER, logging.ERROR, "Unhandled error", exc)
+            metrics.increment("internal_errors")
+            if not started:
+                response = _error(500, "internal_error", "The request could not be completed.")
+                await response(scope, receive, send)
+
+
 def install(app: FastAPI) -> None:
     """Add the body limit and structured error responses to ``app``."""
     app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(SafeErrorMiddleware)
 
     @app.exception_handler(ServiceError)
     async def service_error(_: Request, exc: ServiceError):
@@ -221,12 +253,6 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(openai.OpenAIError)
     async def upstream(_: Request, exc: openai.OpenAIError):
-        LOGGER.warning("Model provider call failed: %s", type(exc).__name__)
+        LOGGER.warning("Model provider call failed: %s", describe(exc))
         metrics.increment("upstream_errors")
         return _error(502, "upstream_error", "The model provider could not complete the request.")
-
-    @app.exception_handler(Exception)
-    async def unexpected(_: Request, exc: Exception):
-        LOGGER.error("Unhandled error", exc_info=exc)
-        metrics.increment("internal_errors")
-        return _error(500, "internal_error", "The request could not be completed.")

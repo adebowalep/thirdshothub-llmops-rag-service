@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     phoenix_port: int = 6006
     phoenix_working_dir: str = "data/phoenix"
     phoenix_project_name: str = "llm-ops-capstone"
+    # Keep the redacted question and answer on the request span. Off by default:
+    # redaction does not catch every personal detail.
+    trace_content: bool = False
 
     # Models
     model_complex: str = "gpt-4o"

@@ -20,6 +20,7 @@ import re
 
 from src.catalog import load_catalog, plan_query
 from src.catalog.attributes import extract_attributes
+from src.safe_log import log_failure
 
 LOGGER = logging.getLogger(__name__)
 
@@ -55,8 +56,8 @@ def _constraints_differ(asked: str, cached: str) -> bool:
     try:
         catalog = load_catalog()
         return plan_query(asked, catalog).signature() != plan_query(cached, catalog).signature()
-    except Exception:  # cannot tell: a miss only costs one model call
-        LOGGER.warning("Cache constraint check failed", exc_info=True)
+    except Exception as exc:  # cannot tell: a miss only costs one model call
+        log_failure(LOGGER, logging.WARNING, "Cache constraint check failed", exc)
         return True
 
 

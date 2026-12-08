@@ -32,6 +32,11 @@ _fake_phoenix_otel = MagicMock()
 _fake_phoenix_otel.register = MagicMock(return_value=MagicMock())
 sys.modules["phoenix.otel"] = _fake_phoenix_otel
 
+# Stands in for the OTLP exporter wiring, so no test registers a global tracer.
+_fake_otlp = MagicMock()
+_fake_otlp.install = MagicMock(return_value=MagicMock())
+sys.modules["src.tracing.otlp"] = _fake_otlp
+
 _fake_oi_openai = MagicMock()
 _fake_oi_openai.OpenAIInstrumentor = MagicMock(return_value=MagicMock())
 sys.modules["openinference.instrumentation.openai"] = _fake_oi_openai
