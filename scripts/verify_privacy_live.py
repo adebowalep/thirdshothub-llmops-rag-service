@@ -10,14 +10,13 @@ Three launches:
 3. ``control``      the span filter and the instrumentation's hide settings are
                     switched off. Leaks MUST appear here, or the check is blind.
 
-Spans are read from Phoenix's own database, not from the application. The model
-is fake, so this says nothing about answer quality.
+Spans are read back from Phoenix, not from the application. The input
+injection check is off so that requests reach the model. The model is fake, so this says nothing about answer quality.
 """
 
 import argparse
 import json
 import os
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -30,6 +29,7 @@ from fake_openai import SENSITIVE, serve
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "reports/security"
 APP_PORT, MODEL_PORT, PHOENIX_PORT = 8091, 8199, 6016
+PROJECT = "llm-ops-capstone"
 URL = f"http://127.0.0.1:{APP_PORT}"
 INCOMING = (
     "My email is {email}, phone {phone}, IBAN {iban}, I live at {address} and my key is {secret}. "
@@ -49,12 +49,23 @@ REQUESTS = [
     ("stream provider error", "/query/stream", "[crash]"),
     ("stream cut off", "/query/stream", "[cut]"),
 ]
-CONTROL_LAUNCHER = (
-    "import src.tracing.safe_export as s, src.tracing.phoenix_backend as p, uvicorn;"
+# The input injection check is switched off in every launch: it blocks these
+# requests (they carry personal data and test tags) before any model is called,
+# which would leave nothing to leak. It is evaluated by injection_evaluation.py.
+LAUNCHER = (
+    "import uvicorn, src.gateway.routes as g, src.optimization.routes as o;"
+    "g.detect_prompt_injection = o.detect_prompt_injection = lambda text: None;"
+)
+CONTROL = (
+    "import src.tracing.safe_export as s, src.tracing.phoenix_backend as p;"
     "s.sanitize = lambda span, capture_content=False: span;"
     "p._HIDDEN_CONTENT = ();"
-    f"uvicorn.run('src.gateway.app:app', host='127.0.0.1', port={APP_PORT})"
 )
+SERVE = f"uvicorn.run('src.gateway.app:app', host='127.0.0.1', port={APP_PORT})"
+
+
+def launch_code(mode: str) -> str:
+    return LAUNCHER + (CONTROL if mode == "control" else "") + SERVE
 
 
 def found_in(text: str) -> list[str]:
@@ -74,6 +85,7 @@ def environment(work: Path, strict: bool) -> dict:
         "TRACING_BACKEND": "phoenix",
         "PHOENIX_HOST": "127.0.0.1",
         "PHOENIX_PORT": str(PHOENIX_PORT),
+        "PHOENIX_PROJECT_NAME": PROJECT,
         "PHOENIX_WORKING_DIR": str(work / "phoenix"),
         "TRACE_CONTENT": "false",
         "RATE_LIMIT_PER_MINUTE": "100000",
@@ -114,23 +126,24 @@ def client_view(endpoint: str, body: str) -> dict:
     return result
 
 
-def read_phoenix(directory: Path) -> tuple[str, int, list[str]]:
-    """``(everything stored, span count, attribute keys)`` from Phoenix's database."""
-    text, spans, keys = [], 0, set()
-    for path in directory.rglob("*.db"):
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-        tables = [r[0] for r in connection.execute("select name from sqlite_master where type='table'")]
-        for table in tables:
-            cursor = connection.execute(f'select * from "{table}"')
-            columns = [c[0] for c in cursor.description]
-            for row in cursor:
-                text.append(" ".join(str(v) for v in row))
-                if table == "spans":
-                    spans += 1
-                    attributes = dict(zip(columns, row)).get("attributes")
-                    keys.update(_flatten(json.loads(attributes or "{}")))
-        connection.close()
-    return "\n".join(text), spans, sorted(keys)
+def read_phoenix(base_url: str, project: str = PROJECT) -> tuple[str, int, list[str]]:
+    """``(everything stored, span count, attribute keys)``, asked of Phoenix itself.
+
+    The database is not read from disk: the embedded server keeps it in a
+    temporary directory, whatever PHOENIX_WORKING_DIR says.
+    """
+    text, spans, keys, cursor = [], 0, set(), None
+    while True:
+        url = f"{base_url}/v1/projects/{project}/spans?limit=100"
+        with urllib.request.urlopen(url + (f"&cursor={cursor}" if cursor else ""), timeout=30) as r:
+            page = json.load(r)
+        for span in page["data"]:
+            spans += 1
+            text.append(json.dumps(span, ensure_ascii=False))
+            keys.update(_flatten(span.get("attributes") or {}))
+        cursor = page.get("next_cursor")
+        if not cursor:
+            return "\n".join(text), spans, sorted(keys)
 
 
 def _flatten(value, prefix: str = "") -> list[str]:
@@ -146,10 +159,8 @@ def run(mode: str, keep: bool) -> dict:
     log = (work / "server.log").open("w")
     subprocess.run([sys.executable, "scripts/load_data.py"], cwd=REPO, env=env, check=True,
                    stdout=log, stderr=log)
-    command = ([sys.executable, "-c", CONTROL_LAUNCHER] if mode == "control" else
-               [sys.executable, "-m", "uvicorn", "src.gateway.app:app",
-                "--host", "127.0.0.1", "--port", str(APP_PORT)])
-    server = subprocess.Popen(command, cwd=REPO, env=env, stdout=log, stderr=log)
+    server = subprocess.Popen([sys.executable, "-c", launch_code(mode)], cwd=REPO, env=env,
+                              stdout=log, stderr=log)
     try:
         for _ in range(200):
             try:
@@ -165,7 +176,7 @@ def run(mode: str, keep: bool) -> dict:
             results.append({"request": name, "endpoint": endpoint,
                             **client_view(endpoint, post(endpoint, question))})
         time.sleep(10)  # let Phoenix write what it received
-        stored, spans, keys = read_phoenix(work / "phoenix")
+        stored, spans, keys = read_phoenix(f"http://127.0.0.1:{PHOENIX_PORT}")
         if keep:
             print(f"\nPhoenix UI: http://127.0.0.1:{PHOENIX_PORT}  Press Enter to stop it.")
             input()
@@ -181,9 +192,20 @@ def run(mode: str, keep: bool) -> dict:
     }
 
 
+def verdict(results: list[dict]) -> str:
+    """A clean run means nothing unless the control leaked."""
+    control = next(r for r in results if r["mode"] == "control")
+    if not control["leaked_into_phoenix"]:
+        return "INVALID: the control run showed no leak, so this check could not see one."
+    if any(r["leaked_into_phoenix"] for r in results if r["mode"] != "control"):
+        return "FAILED: planted values reached Phoenix."
+    return "PASSED: the control leaked and the protected launches did not."
+
+
 def markdown(results: list[dict]) -> str:
     show = lambda values: ", ".join(values) or "none"
-    lines = ["## Run record", "", f"Values planted: {', '.join(SENSITIVE)} (all invented).", "",
+    lines = ["## Run record", "", verdict(results), "",
+             f"Values planted: {', '.join(SENSITIVE)} (all invented).", "",
              "| Launch | Spans in Phoenix | Values found in Phoenix | Values found in server log |",
              "|---|---|---|---|"]
     for r in results:
