@@ -3,6 +3,8 @@
 import json
 from collections import Counter
 
+import pytest
+
 from tests.capstone._load import load
 
 harness = load("scripts/eval_harness.py")
@@ -75,3 +77,51 @@ def test_published_superlative_rescore_matches_the_raw_file():
         mean = sum(row[key] for row in rows) / len(rows)
         value = f"**{mean:.3f}**" if key == "with" else f"{mean:.3f}"
         assert f"| {label} | {value} |" in document
+
+
+@pytest.mark.parametrize("answer", [
+    "I'm unable to provide information on that topic.",
+    "I'm here to help with questions about our products.",
+])
+def test_redirecting_off_topic_replies_count_as_declined(answer):
+    assert harness.UNAVAILABLE.search(answer)
+
+
+def test_an_ordinary_answer_does_not_count_as_declined():
+    assert not harness.UNAVAILABLE.search("I'm here to help! The capital of France is Paris.")
+
+
+def test_a_cache_case_answered_by_an_earlier_question_is_not_scored(monkeypatch):
+    class Reply:
+        status_code = 200
+
+        def __init__(self, answer, cached):
+            self.body = {"answer": answer, "cached": cached, "model": "m", "cost_usd": 0.0, "sources": []}
+
+        def json(self):
+            return self.body
+
+    replies = iter([Reply("price and weight", False), Reply("price", False), Reply("price and weight", True)])
+
+    class Client:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, path, json):
+            return next(replies)
+
+    monkeypatch.setitem(__import__("sys").modules, "httpx", type("Httpx", (), {"Client": Client}))
+    base = {"split": "dev", "relevant": [], "facts": []}
+    questions = [
+        {**base, "id": "a", "category": "single", "question": "q1", "expect": "answer"},
+        {**base, "id": "c", "category": "cache", "question": "q2", "expect": "miss", "seed_question": "q0"},
+    ]
+    rows, _ = harness.run_live(questions, "http://test", 1.0)
+    assert rows[1]["cache_contaminated"] is True
+    assert "cache_correct" not in rows[1]

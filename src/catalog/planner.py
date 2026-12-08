@@ -83,6 +83,12 @@ _VALUE_TERMS: list[tuple[str, tuple[str, ...], str]] = [
 
 _NEGATION = re.compile(r"\b(not|no|without|except|excluding|other than|non|never)\b|n't\b")
 
+# "aren't made with carbon fiber", "without fiberglass": the one negation answered exactly.
+_EXCLUSION_LEAD = (
+    r"(?:(?:aren't|are not|isn't|is not|not)\s+(?:made\s+(?:with|of|from|out of)\s+)?|without\s+)"
+    r"(?:an?\s+)?"
+)
+
 # Words that carry no constraint. Anything else left over blocks a direct answer.
 _FILLER = frozenset(
     """a all also am an and any are aren't at available be both by can carry catalog compare
@@ -98,7 +104,7 @@ _FILLER = frozenset(
 @dataclass(frozen=True)
 class Filter:
     attribute: str
-    op: str  # "below", "above", "between", "contains"
+    op: str  # "below", "above", "between", "contains", "excludes"
     low: float = 0.0
     high: float = 0.0
     term: str = ""
@@ -285,11 +291,20 @@ def plan_query(question: str, catalog: Catalog) -> Plan:
                 brands.append(brand)
                 text = re.sub(rf"(?<![\w-]){re.escape(brand.lower())}(?:'s)?(?![\w-])", " ", text)
 
+    if categories == ["paddles"]:
+        for pattern, keys, term in _VALUE_TERMS:
+            excluded = rf"\b{_EXCLUSION_LEAD}(?:{pattern})\b"
+            if keys[0] in ("face_material", "shape") and re.search(excluded, text):
+                filters.append(Filter(keys[0], "excludes", term=term, keys=keys))
+                text = re.sub(excluded, " ", text)
+                # Any other negation in the question still sends it to the model.
+                negated = bool(_NEGATION.search(text))
+
     for pattern, keys, term in _VALUE_TERMS:
         if re.search(rf"\b({pattern})\b", text):
             filters.append(Filter(keys[0], "contains", term=term, keys=keys))
             text = re.sub(rf"\b({pattern})\b", " ", text)
-    if any(f.op == "contains" for f in filters):
+    if any(f.op in ("contains", "excludes") for f in filters):
         text = re.sub(r"\b(balls?|faces?|cores?)\b", " ", text)
         attributes = [a for a in attributes if a not in ("face_material", "core")]
 

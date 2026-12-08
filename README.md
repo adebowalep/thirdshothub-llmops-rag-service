@@ -50,11 +50,11 @@ cache validity checks, the evaluation harness and CI.
 
 | Result | Value | Basis |
 |---|---|---|
-| Exact catalog answers with the expected products | **42 of 42** | Hand-labelled list, filter, superlative and comparison questions, by the same author as the code |
-| Questions answered exactly, with no model call | **47 of 144** | This question set, which is list-heavy; not a traffic forecast |
+| Exact catalog answers with the expected products | **43 of 43** | Hand-labelled list, filter, superlative and comparison questions, by the same author as the code |
+| Questions answered exactly, with no model call | **48 of 144** | This question set, which is list-heavy; not a traffic forecast |
 | Wrong cache hits on look-alike questions | **0 of 14**, from 6 of 14 | Worst case: every pair treated as similar |
 | Product recall@5 | **0.89**, from 0.84 | Real recorded rankings for 30 questions, rescored with the new retrieval |
-| Automated tests | **469 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
+| Automated tests | **490 passing** in CI | SDKs and models are mocked: they test logic, not model quality |
 
 **Live before and after** (144 questions, one run each, [details](docs/EVALUATION.md#live-evaluation)):
 
@@ -175,7 +175,7 @@ Asked *"Which paddles cost less than $150?"*, the service now returns this, buil
 records (`model` is `catalog`, `cost_usd` 0). It is checked by the offline tests:
 
 ```text
-4 products match in our catalog (paddles with price under $150):
+We carry 4 paddles priced under $150:
 - 11SIX24 Monarch All Court 16mm: price $99.99
 - Paddletek Bantam TS-5: price $114.99
 - Selkirk AMPED S2: price $129.99
@@ -334,7 +334,8 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
   as a source. The compared values are now attached, and re-scoring those 15 answers raised their
   faithfulness from 0.572 to 0.956. The full RAGAS run has not been repeated
   ([details](docs/EVALUATION.md#re-score-of-the-superlative-answers)).
-- Filter answers are terse lists and scored lower on RAGAS answer relevancy.
+- Filter answers scored lower on RAGAS answer relevancy as terse lists. They now open with a
+  sentence, which **has not been re-scored**.
 - The live comparison is a single run per version, with no significance analysis.
 - The query planner is rule-based English. Unfamiliar phrasing ("under eighty five bucks") goes to
   the model; it is not answered exactly.

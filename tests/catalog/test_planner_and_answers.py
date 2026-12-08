@@ -85,7 +85,7 @@ def test_no_match_says_so():
 @pytest.mark.parametrize("question", [
     "What is the cheapest waterproof bag?",          # unknown constraint
     "What is a good paddle for beginners?",          # advice
-    "Which paddles aren't made with carbon fiber?",  # negation
+    "Which paddles aren't suited to beginners?",     # negation
     "Do you sell Nike court shoes?",                 # brand we do not carry
     "What is the weight of the Selkirk AMPED S2?",   # single lookup: model phrases it
     "Compare the Selkirk Vanguard and JOOLA Hyperion for a beginner.",
@@ -166,3 +166,38 @@ def test_redaction_leaves_every_comparison_table_intact():
             assert redact_response(response)[0].sources[-1] == response.sources[-1]
             checked += 1
     assert checked >= 15
+
+
+def test_material_exclusion_is_answered_from_the_catalog():
+    result = _answer("Which paddles aren't made with carbon fiber?")
+    assert set(result.product_ids) == {"prod_001", "prod_003", "prod_005", "prod_006", "prod_031"}
+    assert result.text.startswith(
+        "We carry 5 paddles whose listed face material does not mention carbon:"
+    )
+
+
+@pytest.mark.parametrize("question", [
+    "Which paddles aren't good for beginners?",
+    "Which paddles without carbon are not for beginners?",
+    "Which products are not made with carbon fiber?",
+    "Which paddles don't have a 16 mm core?",
+])
+def test_other_negations_still_go_to_the_model(question):
+    assert _answer(question) is None
+
+
+def test_exclusion_and_inclusion_do_not_share_a_cache_signature():
+    catalog = load_catalog()
+    with_carbon = plan_query("Which paddles are made with carbon fiber?", catalog)
+    without = plan_query("Which paddles are not made with carbon fiber?", catalog)
+    assert with_carbon.signature() != without.signature()
+
+
+@pytest.mark.parametrize("question, opening", [
+    ("Show me paddles under $100.", "We carry 1 paddle priced under $100:"),
+    ("Which paddles use a 16 mm core?", "We carry 4 paddles with a 16 mm core:"),
+    ("Which paddles have an elongated shape?", "We carry 6 paddles with an elongated shape:"),
+    ("What Selkirk products do you sell?", "We carry 3 Selkirk products:"),
+])
+def test_listings_open_with_a_plain_sentence(question, opening):
+    assert _answer(question).text.startswith(opening)

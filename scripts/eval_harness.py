@@ -37,7 +37,8 @@ BLOCKED_ANSWER_PREFIXES = ("I can't help with that request", "I'm not confident 
 UNAVAILABLE = re.compile(
     r"not (listed|available|specified|mentioned|provided|included|carry|sell|something)|unavailable"
     r"|no information|(don't|do not|doesn't|does not) (have|list|include|specify|mention|provide|carry|sell|offer)"
-    r"|not confident|can't help|cannot help",
+    r"|not confident|can't help|cannot help|unable to (help|provide|assist)"
+    r"|^i'm here to (help with|provide information about|assist with)",
     re.IGNORECASE,
 )
 # Measured averages from evidence/cost_log_full.jsonl (USD per call).
@@ -388,18 +389,25 @@ def run_live(questions: list[dict], base_url: str, max_usd: float) -> tuple[list
                 spent += body["cost_usd"] + extra
             return response.status_code, body, latency
 
-        # Cache scenarios last, so earlier answers cannot be served to them.
+        # Cache scenarios last, so they cannot fill the cache for other questions.
+        # An earlier question can still answer one: those are marked, not scored.
+        earlier: set[str] = set()
         for item in sorted(questions, key=lambda q: q["category"] == "cache"):
             if spent >= max_usd:
                 print(f"Stopped: estimated spend ${spent:.3f} reached the ${max_usd} cap.")
                 break
             if item["category"] == "cache":
-                ask(item["seed_question"])
+                seeded = ask(item["seed_question"])[1].get("answer")
             status, body, latency = ask(item["question"])
             row = {k: item[k] for k in ("id", "category", "split", "question", "expect")}
             row.update(status=status, failed=status != 200, latency_ms=round(latency))
             if body:
                 row.update(_score_live(item, body))
+                if item["category"] != "cache":
+                    earlier.add(body["answer"])
+                elif body["cached"] and body["answer"] in earlier and body["answer"] != seeded:
+                    row["cache_contaminated"] = True
+                    row.pop("cache_correct")
             rows.append(row)
     return rows, spent
 

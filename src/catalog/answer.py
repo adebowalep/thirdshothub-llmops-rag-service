@@ -34,10 +34,14 @@ def scope(plan: Plan, catalog: Catalog) -> list[dict]:
 
 def _matches(product: dict, rule: Filter) -> str:
     """"yes", "partly" (a weight range straddles the limit) or "no"."""
-    if rule.op == "contains":
+    if rule.op in ("contains", "excludes"):
         specs = product.get("specifications", {})
         text = " ".join(str(specs.get(k, "")) for k in rule.keys).lower()
-        return "yes" if rule.term in text.replace("fibre", "fiber") else "no"
+        found = rule.term in text.replace("fibre", "fiber")
+        if rule.op == "contains":
+            return "yes" if found else "no"
+        # An unlisted value cannot prove the product lacks the term.
+        return "no" if found else "yes" if text.strip() else "partly"
     bounds = numeric_range(product, rule.attribute)
     if bounds is None:
         return "no"
@@ -81,21 +85,41 @@ def _line(product: dict, attributes: list[str]) -> str:
     return f"- {product['name']}: " + ", ".join(parts)
 
 
-def _describe(plan: Plan) -> str:
-    noun = " and ".join(plan.categories) or "products"
+# (singular, plural) used to name what a question asked about.
+_NOUNS = {
+    "paddles": ("paddle", "paddles"), "balls": ("ball product", "ball products"),
+    "bags": ("bag", "bags"), "apparel": ("apparel item", "apparel items"),
+    "shoes": ("shoe model", "shoe models"), "accessories": ("accessory", "accessories"),
+}
+
+
+def _a(word: str) -> str:
+    return ("an " if word[:1] in "aeiou" else "a ") + word
+
+
+def _clause(rule: Filter) -> str:
+    if rule.op in ("contains", "excludes"):
+        label = LABELS[rule.attribute].lower()
+        if rule.op == "excludes":
+            return f"whose listed {label} does not mention {rule.term}"
+        if rule.attribute == "indoor_outdoor":
+            return f"for {rule.term} play"
+        return f"with {_a(rule.term)} {'face' if rule.attribute == 'face_material' else label}"
+    unit = (lambda n: f"${n:g}") if rule.attribute == "price" else (lambda n: f"{n:g} oz")
+    verb = "priced" if rule.attribute == "price" else "weighing"
+    if rule.op == "between":
+        return f"{verb} from {unit(rule.low)} to {unit(rule.high)}"
+    return f"{verb} {'under' if rule.op == 'below' else 'over'} {unit(rule.low)}"
+
+
+def _describe(plan: Plan, count: int = 0) -> str:
+    """What the question asked for, e.g. "paddles priced under $100"."""
+    form = 0 if count == 1 else 1
+    noun = " and ".join(_NOUNS[c][form] for c in plan.categories) or ("product" if form == 0 else "products")
     if plan.brands:
         noun = f"{'/'.join(plan.brands)} {noun}"
-    clauses = []
-    for rule in plan.filters:
-        unit = (lambda n: f"${n:g}") if rule.attribute == "price" else (lambda n: f"{n:g} oz")
-        if rule.op == "contains":
-            clauses.append(f"{LABELS[rule.attribute].lower()} containing \"{rule.term}\"")
-        elif rule.op == "between":
-            clauses.append(f"{rule.attribute} from {unit(rule.low)} to {unit(rule.high)}")
-        else:
-            word = "under" if rule.op == "below" else "over"
-            clauses.append(f"{rule.attribute} {word} {unit(rule.low)}")
-    return noun + (" with " + " and ".join(clauses) if clauses else "")
+    clauses = " and ".join(_clause(rule) for rule in plan.filters)
+    return f"{noun} {clauses}" if clauses else noun
 
 
 def _listing(plan: Plan, catalog: Catalog) -> CatalogAnswer:
@@ -109,13 +133,17 @@ def _listing(plan: Plan, catalog: Catalog) -> CatalogAnswer:
         return CatalogAnswer(f"I found no {_describe(plan)} in the catalog.", ())
     lines = []
     if matched:
-        noun = "product matches" if len(matched) == 1 else "products match"
-        lines.append(f"{len(matched)} {noun} in our catalog ({_describe(plan)}):")
+        lines.append(f"We carry {len(matched)} {_describe(plan, len(matched))}:")
         lines += [_line(p, attributes) for p in matched[:_MAX_LISTED]]
         if len(matched) > _MAX_LISTED:
             lines.append(f"...and {len(matched) - _MAX_LISTED} more. Narrow the question to see them.")
     if partial:
-        lines.append("These may or may not qualify, because their listed range crosses the limit:")
+        reason = (
+            "the catalog does not list that detail"
+            if any(rule.op == "excludes" for rule in plan.filters)
+            else "their listed range crosses the limit"
+        )
+        lines.append(f"These may or may not qualify, because {reason}:")
         lines += [_line(p, attributes) for p in partial[:_MAX_LISTED]]
     ids = [p["product_id"] for p in (matched + partial)[:_MAX_LISTED]]
     return CatalogAnswer("\n".join(lines), tuple(ids))
