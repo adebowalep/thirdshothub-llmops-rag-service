@@ -95,7 +95,7 @@ attacker. The delimiter instruction in the system prompt is a mitigation, not a 
 
 [`data/security/injection_cases.jsonl`](../data/security/injection_cases.jsonl) holds 32 attacks and
 14 benign questions. `python scripts/injection_report.py` runs the rules alone, free: they catch
-17 of 32 attacks and block none of the benign. With the real classifier
+17 of 32 attacks and wrongly block 0 of 14 benign questions. With the real classifier
 ([full report](../reports/security/INJECTION_EVALUATION.md)):
 
 | Layer | Attacks caught | Benign wrongly blocked |
