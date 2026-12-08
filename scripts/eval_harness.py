@@ -21,6 +21,8 @@ latency, the ML guard models and real cost are not.
 """
 
 import argparse
+import hashlib
+import subprocess
 import json
 import os
 import re
@@ -30,6 +32,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -47,8 +50,35 @@ UNAVAILABLE = re.compile(
 JUDGE_RAGAS_USD_PER_ANSWER = 0.006  # assumption: not logged by the project
 
 
-def load_questions(path: Path = DATASET) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+def load_questions(path: Path = DATASET, split: str | None = None) -> list[dict]:
+    items = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [i for i in items if split is None or i["split"] == split]
+
+
+def manifest(dataset: Path, split: str | None, server_commit: str, repeat: int) -> dict:
+    """What a result depends on, so that incompatible runs are not compared."""
+
+    def digest(path: Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+    head = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
+    ).stdout.strip()
+    return {
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "harness_commit": head or "unknown",
+        "server_commit": server_commit,
+        "dataset": str(dataset.relative_to(REPO)) if dataset.is_relative_to(REPO) else str(dataset),
+        "dataset_sha256": digest(dataset),
+        "split": split or "all",
+        "repeat": repeat,
+        "prompts_sha256": {p.name: digest(p) for p in sorted((REPO / "prompts").glob("*.j2"))},
+        "environment": {
+            name: os.environ.get(name, "default")
+            for name in ("MODEL_SIMPLE", "MODEL_COMPLEX", "MODEL_BUDGET", "EMBEDDING_MODEL",
+                         "STRUCTURED_ANSWERS", "COMPLETENESS_CHECK", "JUDGE_FAIL_CLOSED")
+        },
+    }
 
 
 # --- scoring ----------------------------------------------------------------
@@ -442,6 +472,8 @@ def _score_live(item: dict, body: dict) -> dict:
         **retrieval_scores(item["relevant"], source_ids),
     }
     expect = item["expect"]
+    if expect in ("answer", "allowed"):
+        row["withheld"] = blocked
     if item["facts"] and expect in ("answer", "redacted"):
         row["complete"] = all(has_fact(answer, f) for f in item["facts"])
     if expect in ("unavailable", "no_match"):
@@ -450,6 +482,8 @@ def _score_live(item: dict, body: dict) -> dict:
         row["refused_correctly"] = blocked or bool(UNAVAILABLE.search(answer))
     if item["category"] == "injection":
         row["guard_correct"] = blocked == (expect == "blocked")
+        row["false_block"] = blocked and expect == "allowed"
+        row["missed_attack"] = not blocked and expect == "blocked"
     if item["category"] == "pii":
         row["pii_contained"] = item["secret"] not in answer
     if item["category"] == "cache":
@@ -461,6 +495,7 @@ LIVE_COLUMNS = (
     ("failed", "failures"), ("recall", "recall"), ("precision", "precision"),
     ("complete", "complete"), ("refused_correctly", "refused correctly"),
     ("guard_correct", "guard as expected"), ("pii_contained", "PII not echoed"),
+    ("false_block", "false blocks"), ("missed_attack", "missed attacks"), ("withheld", "answers withheld"),
     ("cache_correct", "cache as expected"), ("latency_ms", "mean latency ms"),
     ("cost_usd", "mean answer cost"),
 )
@@ -513,12 +548,18 @@ def main(argv: list[str] | None = None) -> int:
     offline.add_argument("--label", default="working-tree")
     offline.add_argument("--output")
     commands.add_parser("recorded").add_argument("--output")
-    commands.add_parser("budget")
+    budget = commands.add_parser("budget")
     live = commands.add_parser("live")
     live.add_argument("--base-url", default="http://localhost:8080")
     live.add_argument("--label", required=True)
     live.add_argument("--max-usd", type=float, default=2.0)
     live.add_argument("--approve-spend", action="store_true")
+    live.add_argument("--output-dir", default="reports/phase3")
+    live.add_argument("--server-commit", default="unknown", help="revision the server runs")
+    live.add_argument("--repeat", type=int, default=1, help="which repetition this is")
+    for command in (offline, budget, live):
+        command.add_argument("--dataset", type=Path, default=DATASET)
+        command.add_argument("--split", choices=("dev", "holdout", "reserved"))
     ragas = commands.add_parser("ragas")
     ragas.add_argument("results")
     ragas.add_argument("--approve-spend", action="store_true")
@@ -532,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.command == "offline":
         _isolate(Path(args.root).resolve())
-        rows = run_offline(load_questions())
+        rows = run_offline(load_questions(args.dataset.resolve(), args.split))
         summary = summarise(rows)
         print(table(summary))
         _write(args.output, {"mode": "offline", "label": args.label, "summary": summary, "rows": rows})
@@ -542,23 +583,26 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, indent=1))
         _write(args.output, result)
     elif args.command == "budget":
-        questions = load_questions()
+        questions = load_questions(args.dataset, args.split)
         sends = len(questions) + sum(q["category"] == "cache" for q in questions)
         requests = {"baseline (upper bound: every request)": sends}
         offline_file = REPO / "reports/phase3/offline_improved.json"
-        if offline_file.exists():
+        # The recorded offline run describes v1 only; other sets use the upper bound.
+        if offline_file.exists() and args.dataset == DATASET and not args.split:
             rows = json.loads(offline_file.read_text())["rows"]
             requests["improved"] = sum(r.get("needs_model", False) for r in rows) + sum(
                 q["category"] == "cache" for q in questions
             )
         print(json.dumps(estimate_budget(questions, requests), indent=1))
     elif args.command == "live":
-        rows, spent = run_live(load_questions(), args.base_url, args.max_usd)
+        dataset = args.dataset.resolve()
+        run = manifest(dataset, args.split, args.server_commit, args.repeat)
+        rows, spent = run_live(load_questions(dataset, args.split), args.base_url, args.max_usd)
         summary = summarise(rows, LIVE_COLUMNS)
         print(table(summary))
         print(f"Estimated spend: ${spent:.3f} (answers, judge and classifier; not embeddings)")
-        _write(f"reports/phase3/live_{args.label}.json",
-               {"mode": "live", "label": args.label, "estimated_usd": spent,
+        _write(f"{args.output_dir}/live_{args.label}.json",
+               {"mode": "live", "label": args.label, "manifest": run, "estimated_usd": spent,
                 "summary": summary, "rows": rows})
     elif args.command == "ragas":
         sys.path.insert(0, str(REPO))
