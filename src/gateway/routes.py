@@ -29,7 +29,7 @@ from src.guardrails.llm_judge.output_guards import (
     last_check_unverified,
     reset_check_status,
 )
-from src.guardrails.redaction import redact_response
+from src.guardrails.redaction import redact_response, redact_text
 from src.guardrails.wrapper import (
     SAFE_BLOCKED_MESSAGE,
     SAFE_FILTERED_MESSAGE,
@@ -198,7 +198,9 @@ def query(request: QueryRequest) -> QueryResponse:
             metrics.increment("output_blocked")
             metrics.increment(f"output_blocked:{reason.split(':', 1)[0]}")
             _record_block(root, reason)
-            message = SAFE_FILTERED_MESSAGE + (report.corrections() if report else "")
+            # Catalog text is output too: it passes the same redaction.
+            corrections, _ = redact_text(report.corrections() if report else "")
+            message = SAFE_FILTERED_MESSAGE + corrections
             return _traced(_safe_response(message, blocked_by=public_reason(reason)))
 
         verified = not last_check_unverified()

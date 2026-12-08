@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import metrics
+from src.catalog.store import Catalog
 from src.config import settings
 from src.gateway.app import create_app
 from src.guardrails.wrapper import SAFE_FILTERED_MESSAGE
@@ -127,3 +128,11 @@ def test_demo_scene_quotes_the_service_message_and_still_blocks(capsys):
     assert scene["SAFE_FILTERED_MESSAGE"] == SAFE_FILTERED_MESSAGE
     scene["main"]()
     assert "blocked_by: catalog_contradiction: false_denial" in capsys.readouterr().out
+
+
+def test_corrections_are_redacted_like_any_other_output():
+    record = {"product_id": "prod_x", "name": "Ping owner@example.com Paddle", "category": "paddles",
+              "brand": "X", "price": 5.0, "specifications": {}}
+    with patch("src.verification.verifier.load_catalog", return_value=Catalog({"prod_x": record}, "t")), \
+         _query("We have no paddles under $100.") as (body, *_):
+        assert "owner@example.com" not in body["answer"] and "From the catalog" in body["answer"]
