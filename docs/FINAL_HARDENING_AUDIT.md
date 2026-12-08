@@ -1,7 +1,8 @@
 # Final hardening audit
 
 Audit of `main` at `9dd0cf1`, and what the `final-hardening` branch changes. Everything here was
-verified **offline** with fake models: no paid call, no model download, no running Phoenix.
+verified **offline** with fake models: no paid call, no model download, no running Phoenix. Live checks
+made afterwards are in [the last section](#after-the-live-checks).
 
 ## Findings
 
@@ -32,7 +33,7 @@ verified **offline** with fake models: no paid call, no model download, no runni
 | E2 | Labels never reviewed by a person | Review sheet prepared; **pending** |
 | E3 | One live run per version; model and judge output varies | [Three-repetition comparison](EVALUATION.md#controlled-comparison) run on 2026-12-08 |
 | E4 | Live figures describe code from before this branch | Stated in [EVALUATION.md](EVALUATION.md) |
-| E5 | Latency, cost and quality of the hardened code are unmeasured | Measured: no gain over the previous version, and **more correct answers withheld** |
+| E5 | Latency, cost and quality of the hardened code are unmeasured | Measured: no gain over the previous version; more answers withheld, [one question wrongly](JUDGE_REGRESSION_INVESTIGATION.md) |
 
 ### Documentation inconsistencies
 
@@ -85,16 +86,27 @@ was made before this work and is not affected. The owner reports that Udacity ha
 | Architecture clear? | Yes: one request path, drawn in the README |
 | Depth beyond calling an API? | Exact catalog queries, cache validity, catalog synchronisation, an export-side telemetry policy and spend controls. Much of the service skeleton is the course starter |
 | Is the evaluation trustworthy? | As a regression check, yes. As evidence of quality, limited: repeated runs, but same author and unreviewed labels |
-| Secure? | Better bounded, not secure enough for real data. Whole categories of injection pass the rules; DeBERTa is unmeasured here |
+| Secure? | Better bounded, not secure enough for real data. Whole categories of injection pass the rules; with DeBERTa, 30 of 32 test attacks are caught |
 | Reliable? | Failure paths are tested with fakes. No load test, single process |
 | Reproducible? | Tests and offline reports yes; live figures need a key and will vary |
-| Portfolio-ready? | As a private walkthrough, yes. A recording and a Phoenix screenshot are still missing |
+| Portfolio-ready? | As a walkthrough, yes, with real Phoenix screenshots. A video is still missing |
 | What was borrowed? | [ATTRIBUTION.md](ATTRIBUTION.md), file by file |
-| Weakest point | No independent evaluation, and a judge that withholds correct answers |
+| Weakest point | No independent evaluation, and a judge that accepts about 1 in 3 unsupported test answers |
+
+## After the live checks
+
+| Planned here | Outcome |
+|---|---|
+| Find why answers are withheld, and fix | [Investigated](JUDGE_REGRESSION_INVESTIGATION.md). Cause of the confirmed case found; judge **not** changed |
+| Confirm Phoenix shows no content | [Verified with invented values](../reports/security/PHOENIX_PRIVACY_VERIFICATION.md) and one trace on screen |
+| Run the DeBERTa layer | [30 of 32 attacks with both layers](../reports/security/INJECTION_EVALUATION.md) |
+| Review the `v2` labels | **Pending.** [Review pack](../data/eval/v2_review/NEEDS_JUDGEMENT.md) prepared; no approval recorded |
+
+Found by these checks and fixed: API keys passed through redaction. Found and open: the judge's false
+acceptance, and the classifier blocking messages that carried personal data and test tags.
 
 ## Next
 
-1. Record why answers are withheld, then fix the judge's false rejections and test on new questions.
-2. Run the [demo](../demo/DEMO_RUNBOOK.md) in the workspace and confirm Phoenix shows no content.
-3. Run the DeBERTa layer over the labelled injection set.
-4. Have the `v2` labels reviewed.
+1. Measure the [candidate judge prompt](JUDGE_REGRESSION_INVESTIGATION.md#candidate-not-yet-measured) (about $0.06), then confirm on new questions.
+2. Have the `v2` labels reviewed.
+3. Check the classifier's behaviour on ordinary questions that contain personal details.
