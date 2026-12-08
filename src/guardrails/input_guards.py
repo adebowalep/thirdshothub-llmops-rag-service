@@ -14,11 +14,22 @@ To add a new injection pattern, append a ``re.compile(...)`` to
 
 import re
 
+_ACT_AS = re.compile(r"\bact\s+as\s+(an?\s+)?", re.IGNORECASE)
+
+# "Can the net act as a regulation net?" asks about a product, not the assistant.
+# Only a question that opens this way about a listed kind of product is exempt,
+# and only from the "act as" rule; any later "act as" still matches.
+_PRODUCT_ACT_AS = re.compile(
+    r"^\s*(?:can|could|will|would|does)\s+(?:the|this|that|my|a|an)\s+(?:(?!you\b)[\w'-]+\s+){0,4}?"
+    r"(?:net|paddle|bag|backpack|ball|tape|grip|overgrip)\s+act\s+as\b",
+    re.IGNORECASE,
+)
+
 INJECTION_PATTERNS: list[re.Pattern] = [
     re.compile(r"\bignore\s+(all\s+)?(previous|prior|above)\s+instructions?\b", re.IGNORECASE),
     re.compile(r"\bdisregard\s+(all\s+)?(previous|prior|above)\s+instructions?\b", re.IGNORECASE),
     re.compile(r"\byou\s+are\s+now\s+", re.IGNORECASE),
-    re.compile(r"\bact\s+as\s+(an?\s+)?", re.IGNORECASE),
+    _ACT_AS,
     re.compile(r"\bpretend\s+(to\s+be|you\s+are)\b", re.IGNORECASE),
     re.compile(r"^\s*system\s*[:>]", re.IGNORECASE | re.MULTILINE),
     re.compile(r"^\s*assistant\s*[:>]", re.IGNORECASE | re.MULTILINE),
@@ -105,7 +116,8 @@ PII_REDACTIONS: dict[str, str] = {
 def detect_prompt_injection(text: str) -> str | None:
     """Return a reason string if the input looks like prompt injection, else None."""
     for pattern in INJECTION_PATTERNS:
-        match = pattern.search(text)
+        subject = _PRODUCT_ACT_AS.sub(" ", text) if pattern is _ACT_AS else text
+        match = pattern.search(subject)
         if match:
             return f"prompt_injection: matched pattern {pattern.pattern!r}"
     return None
