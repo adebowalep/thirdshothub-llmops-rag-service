@@ -101,7 +101,8 @@ def test_a_cache_case_answered_by_an_earlier_question_is_not_scored(monkeypatch)
         def json(self):
             return self.body
 
-    replies = iter([Reply("price and weight", False), Reply("price", False), Reply("price and weight", True)])
+    # The seed question gets the same stale answer, as happened in the live run.
+    replies = iter([Reply("price and weight", False), Reply("price and weight", True), Reply("price and weight", True)])
 
     class Client:
         def __init__(self, **kwargs):
@@ -125,3 +126,19 @@ def test_a_cache_case_answered_by_an_earlier_question_is_not_scored(monkeypatch)
     rows, _ = harness.run_live(questions, "http://test", 1.0)
     assert rows[1]["cache_contaminated"] is True
     assert "cache_correct" not in rows[1]
+
+
+def test_published_third_run_matches_the_raw_files():
+    runs = {
+        name: json.loads((harness.REPO / f"reports/phase3/live_{name}_ragas.json").read_text())
+        for name in ("baseline", "improved", "followup")
+    }
+    document = (harness.REPO / "docs/EVALUATION.md").read_text()
+    for label, name in (("Old", "baseline"), ("Second run", "improved")):
+        cells = []
+        for metric in ("faithfulness", "answer_relevancy"):
+            n, mean, low, high = harness.paired_difference(runs[name], runs["followup"], metric)
+            cells.append(f"{mean:+.3f} ({low:+.3f} to {high:+.3f})")
+        assert f"| {label} | {n} | {cells[0]} | {cells[1]} |" in document
+    for metric in ("faithfulness", "answer_relevancy"):
+        assert f"**{runs['followup']['mean'][metric]:.3f}**" in document

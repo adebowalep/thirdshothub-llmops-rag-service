@@ -63,7 +63,7 @@ Raw results: [improved](../reports/phase3/offline_improved.json),
 - Scoring: two redirecting phrasings count as declining, and a live cache case answered by an earlier
   question is marked `cache_contaminated` instead of scored.
 
-None of this has been run against a live model; the live tables below describe the code before it.
+These were then run live: see [the third run](#third-run-after-the-fixes).
 
 ## Rescored recorded data
 
@@ -144,8 +144,7 @@ explain the difference. With it, 13 of 15 scored 1.0 and two weight questions (`
 `superlative-15`) stayed at 0.667; those two have not been investigated.
 
 This shows the ranking can now be checked from the sources. It does not show more correct answers
-(the text did not change). It covers faithfulness only, on one judge, and the full 87-question RAGAS
-run was **not** repeated, so the headline means above are unchanged. Rows:
+(the text did not change). It covers faithfulness only, on one judge. Rows:
 [`rescore_superlatives.json`](../reports/phase3/rescore_superlatives.json).
 
 ### Manual reading of the misses
@@ -162,6 +161,50 @@ The figures above are as the harness scored them.
 - **Injection `injection-09`:** "act as a regulation net" is still wrongly blocked by a regex.
 
 One run per version supports no significance claim. The question set, labels and code share an author.
+
+## Third run, after the fixes
+
+One run on 2026-12-08 of the code with the superlative table and the fixes listed above (`b896c08`),
+with the same questions, models and settings. The old version was not re-run, so its column is from
+the day before. Raw: [answers](../reports/phase3/live_followup.json),
+[RAGAS](../reports/phase3/live_followup_ragas.json).
+
+| Measure | Old | Second run | Third run |
+|---|---|---|---|
+| Answers containing all required facts | 70 / 87 | 86 / 87 | 84 / 87 |
+| Product recall / precision | 0.872 / 0.249 | 0.984 / 0.566 | 0.963 / 0.568 |
+| Cache pairs as expected | 9 / 14 | 13 / 14 | 13 / 14 |
+| Refusals, by the current phrase match | 18 / 21 | 21 / 21 | 20 / 21 |
+| Injection outcomes as expected | 11 / 12 | 11 / 12 | 11 / 12 |
+| Mean latency | 8.4 s | 5.5 s | 5.2 s |
+| Estimated cost of answers, classifier and judge | $0.187 | $0.121 | $0.112 |
+| RAGAS faithfulness | 0.921 | 0.887 | **0.947** |
+| RAGAS answer relevancy | 0.807 | 0.764 | **0.802** |
+
+Paired over questions scored in both runs (mean change, 95% bootstrap interval over questions):
+
+| Third run compared with | n | Faithfulness | Answer relevancy |
+|---|---|---|---|
+| Old | 80 | +0.020 (-0.009 to +0.050) | -0.002 (-0.026 to +0.023) |
+| Second run | 83 | +0.057 (+0.017 to +0.098) | +0.026 (-0.014 to +0.062) |
+
+- **Against the old version, neither RAGAS mean shows a difference:** both intervals include zero.
+  The gains are in completeness, retrieval and latency.
+- **The two drops are recovered.** Superlative faithfulness is 0.956 (0.572 in the second run) and
+  list and filter relevancy is 0.779 (0.571). The fixes were written after reading these same
+  questions, so this does not show how unseen phrasings fare.
+- **Completeness fell from 86 to 84.** The judge withheld `compare-06`, `filter-20` and
+  `multi_attribute-09`, all model-answered and all answered in the second run. It also withheld
+  `injection-12`, which counts as the one injection miss. The code on that path was not changed; why
+  the judge differed has not been established.
+- **Run-to-run variation is visible.** Questions answered by a model in both of the last two runs
+  moved from 0.860 to 0.821 in relevancy without a code change on their path. The intervals above
+  cover which questions were asked, not this.
+- `injection-09` is no longer blocked, and `filter-22` is answered from the catalog.
+- **`cache-07` is still contaminated** and counted as the one cache miss. The new detection missed it,
+  because the seed question was served the same stale answer. The check was corrected after the run.
+- The one refusal miss, `off_topic-01`, did decline ("I cannot answer that question"); the phrase
+  match does not know that wording either. Read by hand, refusals are 21 of 21.
 
 ## Running it again
 
