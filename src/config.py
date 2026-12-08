@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     structured_answers: bool = True
     # Append catalog values for requested attributes the model left out.
     completeness_check: bool = True
+    # Check generated claims against catalog records: contradictions are
+    # withheld, and fully verified answers skip the paid judge call.
+    fact_check: bool = True
 
     # Service controls. With no API keys, only direct local requests are served.
     api_keys: str = ""

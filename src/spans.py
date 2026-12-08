@@ -24,6 +24,7 @@ STAGE_SPANS = (
     "retrieval",
     "generation",
     "cost_logging",
+    "output_guard.fact_check",
     "output_guard.hallucination",
     "output_guard.off_topic",
     "cache.store",

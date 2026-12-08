@@ -27,6 +27,7 @@ RANK: dict[str, int] = {
     "metrics": 0,
     "safe_log": 0,
     "catalog": 1,
+    "verification": 2,
     "vectordb": 2,
     "rag": 3,
     "tracing": 4,

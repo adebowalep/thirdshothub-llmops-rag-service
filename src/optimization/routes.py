@@ -55,6 +55,7 @@ from src.rag.completeness import missing_details
 from src.rag.generator import render_system_prompt
 from src.rag.retriever import confidence_of, retrieve
 from src.safe_log import log_failure
+from src.verification import check_catalog_claims
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -186,9 +187,14 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
         else:
             yield _sse_event({"type": "token", "content": tail})
 
+    reset_check_status()
     flag = reject_reason(answer)
+    report = None
     if not flag:
-        reset_check_status()
+        if report := check_catalog_claims(answer):
+            flag = report.block_reason
+    # The judge is skipped only when every word was checked against records.
+    if not flag and not (report and report.decision == "verified"):
         flag = check_hallucination(answer, sources)
         # Read at once: each resumption of this generator has its own context.
         if strict and not flag and last_check_unverified():
@@ -200,7 +206,8 @@ def _answer_events(question: str, top_k: int, pii_found: list[str]) -> Iterator[
         metrics.increment("stream_answers_flagged")
         metrics.increment(f"stream_answers_flagged:{flag.split(':', 1)[0]}")
         if strict:
-            blocked = _safe_response(SAFE_FILTERED_MESSAGE, blocked_by=public_reason(flag))
+            message = SAFE_FILTERED_MESSAGE + (report.corrections() if report else "")
+            blocked = _safe_response(message, blocked_by=public_reason(flag))
             yield _sse_event({"type": "done", "response": json.loads(blocked.model_dump_json())})
             return
         flag, _ = redact_text(flag)
