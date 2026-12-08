@@ -21,6 +21,7 @@ from src.cache.semantic import store as cache_store
 from src.config import settings
 from src.gateway.controls import require_access, require_budget
 from src.gateway.router import catalog_response, route_query
+from src.guardrails.answer_checks import public_reason, reject_reason
 from src.guardrails.llm_guard.input_guards import detect_pii, detect_prompt_injection
 from src.guardrails.llm_judge.output_guards import (
     check_hallucination,
@@ -28,7 +29,7 @@ from src.guardrails.llm_judge.output_guards import (
     last_check_unverified,
     reset_check_status,
 )
-from src.guardrails.redaction import redact_response, redact_text
+from src.guardrails.redaction import redact_response
 from src.guardrails.wrapper import (
     SAFE_BLOCKED_MESSAGE,
     SAFE_FILTERED_MESSAGE,
@@ -36,6 +37,7 @@ from src.guardrails.wrapper import (
 )
 from src.models import QueryResponse
 from src.rag.completeness import missing_details
+from src.rag.generator import prompt_version
 from src.spans import ROOT_SPAN, current_trace_id, span
 
 router = APIRouter()
@@ -97,6 +99,12 @@ def _traced(response: QueryResponse) -> QueryResponse:
     return response.model_copy(update={"trace_id": trace_id})
 
 
+def _record_block(root, reason: str) -> None:
+    """The category only: the rest of a reason may describe request content."""
+    root.set_attribute("guard.decision", "blocked")
+    root.set_attribute("guard.category", reason.split(":", 1)[0])
+
+
 @router.post("/query", response_model=QueryResponse, dependencies=[Depends(require_access)])
 def query(request: QueryRequest) -> QueryResponse:
     """Run the full guarded + cached + traced FAQ pipeline.
@@ -143,10 +151,13 @@ def query(request: QueryRequest) -> QueryResponse:
             reason = detect_prompt_injection(request.question)
         if reason:
             metrics.increment("input_blocked")
+            _record_block(root, reason)
             return _traced(_safe_response(SAFE_BLOCKED_MESSAGE, blocked_by=reason))
         with span("input_guard.pii"):
             cleaned, pii_found = detect_pii(request.question)
+        # Exported only with TRACE_CONTENT=true (src/tracing/safe_export.py).
         root.set_attribute("input.value", cleaned)
+        root.set_attribute("rag.prompt_version", prompt_version())
 
         with span("catalog.answer") as current:
             exact = catalog_response(cleaned)
@@ -167,19 +178,22 @@ def query(request: QueryRequest) -> QueryResponse:
         response = route_query(cleaned, top_k=request.top_k)
 
         reset_check_status()
-        with span("output_guard.hallucination"):
-            reason = check_hallucination(response.answer, response.sources)
+        reason = reject_reason(response.answer)
+        if not reason:
+            with span("output_guard.hallucination"):
+                reason = check_hallucination(response.answer, response.sources)
         if not reason:
             with span("output_guard.off_topic"):
                 reason = is_off_topic(response.answer)
         if reason:
             metrics.increment("output_blocked")
-            # A judge reason can quote the answer, so redact it too.
-            reason, _ = redact_text(reason)
-            return _traced(_safe_response(SAFE_FILTERED_MESSAGE, blocked_by=reason))
+            _record_block(root, reason)
+            return _traced(_safe_response(SAFE_FILTERED_MESSAGE, blocked_by=public_reason(reason)))
 
         verified = not last_check_unverified()
         response, output_pii = redact_response(_complete(cleaned, response))
+        root.set_attribute("guard.decision", "passed" if verified else "unverified")
+        root.set_attribute("output.value", response.answer)
         # An answer nobody checked is served (fail-open) but never replayed.
         if verified:
             with span("cache.store"):
