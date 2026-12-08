@@ -299,7 +299,7 @@ The reserved questions have now been seen. A change made because of these result
 
 ## Catalog fact-checker
 
-Measured offline on recorded and prepared answers, with no new paid calls:
+Measured on recorded and prepared answers, with one paid run of 107 judge calls:
 [final report](FINAL_EVALUATION_REPORT.md) and
 [comparison](../reports/fact_checker/COMPARISON.md). The live results above predate it.
 

@@ -50,7 +50,24 @@ With 95% Wilson intervals:
 
 ## 3. Reserved benchmark with the judge
 
-**Pending.** The judge has not been run on these answers (it is a paid call and has not been approved), so conditions 3 and 4 of the pass rule are untested.
+107 judge calls, $0.037, one per answer. The judge was given every record in the answer's categories, not what live retrieval would return, which may change its error rates.
+
+| Rate | n | A: judge alone | B: checker + judge | Change, 95% interval |
+|---|---|---|---|---|
+| False acceptance | 54 | 0.167 | 0.019 | -0.148 (-0.241 to -0.056) |
+| False rejection | 53 | 0.283 | 0.075 | -0.208 (-0.321 to -0.113) |
+
+Conditions 3 and 4 of the pass rule: **met**.
+
+### Answers the combined system got wrong
+
+| Label | Checker | Decided wrongly by | Answer |
+|---|---|---|---|
+| grounded | defer | judge | The Paddletek Bantam TS-5 tips the scales at 7.3 oz. |
+| grounded | defer | judge | If you want the lightest widebody paddle, that's the Paddletek Bantam TS-5. |
+| grounded | defer | judge | If you want the lightest elongated paddle, that's the Bread & Butter The Filth 16mm Elongated. |
+| grounded | defer | judge | Unfortunately, nothing in our ball range costs more than $40. |
+| unsupported | defer | judge | Only the FILA Volley Zone Court Shoes comes in below $95. |
 
 ## 4. Recorded live answers
 

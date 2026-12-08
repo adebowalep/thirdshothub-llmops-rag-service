@@ -164,11 +164,11 @@ go to the judge.
 | Measured | Result | Read it as |
 |---|---|---|
 | 107 prepared answers, checker alone | 47 of 54 false ones blocked, 0 of 53 correct ones blocked | Same author wrote the answers and the checker |
+| Same answers, judge alone → checker + judge | False ones let through 17% → 2%; correct ones blocked 28% → 8% | One judge call each, with whole categories as sources; not a live run |
 | 314 real answers recorded earlier | 19 would be withheld, all with a real error; 289 left to the judge | Hand-checked, not independently; missed errors not counted |
 | 44 answers used while building it | False acceptance 0.37 → 0.00 | Development data, optimistic |
 
-The judge and checker have not yet been run together on new answers, and no live run includes the
-checker. [Comparison](reports/fact_checker/COMPARISON.md) · [Full report](docs/FINAL_EVALUATION_REPORT.md)
+No live run of the service includes the checker. [Comparison](reports/fact_checker/COMPARISON.md) · [Full report](docs/FINAL_EVALUATION_REPORT.md)
 
 ## Example request and response
 
@@ -411,7 +411,7 @@ raw evidence. Mocked tests verify wiring and logic, not model behaviour.
 
 ## Production roadmap
 
-1. Run the fact-checker and judge together on fresh answers, and have someone else label them.
+1. Run the fact-checker in the live service on fresh questions, and have someone else label them.
 2. Reference answers, and questions written by someone else.
 3. Alerting on `/metrics`, and a considered fail-closed policy for the judge.
 4. Shared vector store, cache, rate limits and cost ledger for more than one process.

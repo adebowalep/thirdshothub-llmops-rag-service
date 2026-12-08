@@ -1,7 +1,7 @@
 # Final evaluation report
 
-What is known about the service after the catalog fact-checker, and what is not. No new paid calls
-were made for this report.
+What is known about the service after the catalog fact-checker, and what is not. One paid run was
+made for it: 107 judge calls on 2026-12-08, $0.037.
 
 ## Four kinds of evidence
 
@@ -9,6 +9,7 @@ were made for this report.
 |---|---|---|
 | Automated tests (fake models) | The code does what it is written to do | Wiring, rules, regressions |
 | Offline replay of recorded outputs | How new code treats old real answers | Fact-checker comparison |
+| Real judge on prepared answers (paid) | How checker and judge combine on those answers | Reserved benchmark |
 | Live model runs (earlier, paid) | Behaviour with real models on a small set | Completeness, recall, RAGAS, latency |
 | Estimates | Arithmetic from token logs and list prices | Cost and routing saving |
 
@@ -44,12 +45,17 @@ Full tables and intervals: [fact-checker comparison](../reports/fact_checker/COM
 | Reserved: false answers blocked by the checker alone | 47 of 54 | Same author, templated answers |
 | Reserved: false answers wrongly verified | 0 of 54 | Same |
 | Reserved: correct answers wrongly blocked | 0 of 53 | Same |
+| Reserved: false answers accepted, judge alone → combined | 0.167 → 0.019 | 95% interval of the change -0.241 to -0.056; same author, one judge call each |
+| Reserved: correct answers rejected, judge alone → combined | 0.283 → 0.075 | Interval -0.321 to -0.113; same caveats |
 | Reserved: answers decided without the judge | 74 of 107 | Real answers are mostly **not** decided: see next row |
 | 314 recorded live answers: verified / left to judge / withheld | 6 / 289 / 19 | Real model output |
 | Of the 19 withheld, containing a real error | 19 | [Hand check](../reports/fact_checker/ADJUDICATION.md), not independent |
 
-The pass rule's two checker-only conditions were met. Its two conditions needing judge verdicts on
-the reserved set are **untested**.
+All four conditions of the pass rule, fixed before the reserved run, were met. The judge was given
+every record in the answer's categories rather than live retrieval results, so its rates here are
+not comparable with the 44-answer test or with the service. The combined system's
+[five mistakes](../reports/fact_checker/COMPARISON.md#answers-the-combined-system-got-wrong) were all
+on answers the checker left to the judge.
 
 On real answers the checker decides few: 25 of 314. Its value is catching a specific kind of
 confident error, not replacing the judge or cutting much cost.
@@ -71,21 +77,11 @@ confident error, not replacing the judge or cutting much cost.
 - The automatic completeness score looks only for expected values in the text.
 - Injection filters miss some attacks. The service is **not production-ready** and is not deployed.
 
-## To finish the comparison (paid, needs approval)
+## Not yet run
 
-107 calls to `gpt-4o-mini`, estimated $0.04, capped at $0.25. In the course workspace, with the
-branch checked out and `OPENAI_API_KEY` and `OPENAI_BASE_URL` in the environment:
-
-```bash
-python scripts/evaluate_factcheck.py judge --approve-spend
-```
-
-```bash
-python scripts/evaluate_factcheck.py report
-```
-
-To see the checker in a live service, run the [demo runbook](../demo/DEMO_RUNBOOK.md) there; one
-generated answer costs about a cent.
+The checker inside a live service. In the course workspace, follow the
+[demo runbook](../demo/DEMO_RUNBOOK.md); one generated answer costs about a cent and needs approval.
+The judge verdicts above are in `reports/fact_checker/reserved_judge_calls.jsonl`.
 
 ## Reproduce the free parts
 
@@ -95,6 +91,10 @@ python scripts/evaluate_factcheck.py run
 
 ```bash
 python scripts/audit_labels.py
+```
+
+```bash
+python scripts/evaluate_factcheck.py report
 ```
 
 `run` overwrites the result files and timings. If the checker is changed after reading reserved
