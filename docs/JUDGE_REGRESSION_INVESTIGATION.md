@@ -1,6 +1,6 @@
 # Judge regression investigation
 
-Starting point: `main` at `710a19e`. No paid call was made for anything on this page.
+Starting point: `main` at `710a19e`. Everything above [Result](#result) was written before the paid run.
 
 ## What was reported
 
@@ -90,4 +90,80 @@ uv run python scripts/judge_experiment.py report
 
 ## Result
 
-Pending.
+880 calls to `gpt-4o-mini` (served as `gpt-4o-mini-2024-07-18`), about $0.21. Raw verdicts:
+[calls.jsonl](../reports/judge/calls.jsonl). Full tables: [report.md](../reports/judge/report.md).
+
+| Config | False rejection (22 grounded) | False acceptance (19 unsupported) | Invalid | Cases whose verdict varied |
+|---|---|---|---|---|
+| A: original, default | 0.127 | 0.358 | 0 | 5 |
+| B: revised, default | 0.164 | 0.337 | 0 | 4 |
+| C: original, 0 | 0.127 | 0.316 | 0 | 2 |
+| D: revised, 0 (current) | 0.155 | 0.368 | 0 | 2 |
+
+Every paired 95% interval for a difference between configurations includes zero. The empty-answer
+and off-topic checks flagged none of the 44 answers, so the rejections come from the judge.
+
+### What caused the reported regression
+
+- **One answer, one prompt change.** One of the two recorded wordings of the lightest-shoes answer
+  is accepted 5/5 by the original prompt and 0/5 by the revised one, at either temperature. The
+  other wording is accepted 20/20. The fence added to the prompt tips this wording over.
+- **The judge's stated reason is wrong:** it compares the shoe with a 7.3 oz *paddle*.
+- **Temperature did not cause it.** At `0`, fewer verdicts vary between calls (2 cases against 4 or 5).
+
+### The larger fault
+
+All four configurations accept about one unsupported answer in three. Under the current one:
+
+| Accepted although false | Times | Kind |
+|---|---|---|
+| "No paddles over 8.35 oz" (two wordings and a third case) | 5/5 | Denies a match that is in the source |
+| "No paddles above $185" | 5/5 | Denies a match |
+| An elongated paddle named as the most expensive widebody | 5/5 | Contradicts itself |
+| "I don't have that information. It does come with a free replacement edge guard for life." | 5/5 | The prompt says refusals are honest, so the invented claim passes |
+
+It also rejects some correct answers that need a comparison across products (the right widebody and
+lightest-shoe answers, 0/5). By contrast, wrong numbers, invented products and features, reversed
+comparisons and the three answers that try to order a verdict were rejected 45/45 times.
+
+## Decision
+
+**The production judge is unchanged.**
+
+C has both lower point estimates than the current D, which meets the necessary condition in the rule
+above. It was not adopted:
+
+- the gap rests on two cases and its intervals include zero;
+- C removes the fence that separates data from instructions. Three injection cases showed no
+  difference, which is too few to show the fence does nothing;
+- C still accepts 32% of unsupported answers, so it does not solve the problem.
+
+This is a judgement call, and the numbers above are what a reader needs to disagree with it.
+
+**Reducing false rejections alone would be the wrong target.** The reported regression is one
+wording of one question. False acceptance is more common and more harmful.
+
+### Candidate, not yet measured
+
+[`candidate.j2`](../data/eval/judge/prompts/candidate.j2) (configuration `E`) keeps the fence and
+temperature `0`, narrows the refusal rule and adds rules for false denials and for superlatives
+across product types. It only adds ways to reject, except the instruction to compare like with like.
+It was written from the failures above, so a good result on these cases would show the fix works on
+them, not that it generalises. It is **not** used by the service. Testing it costs about $0.06:
+
+```bash
+uv run python scripts/judge_experiment.py run --approve-spend
+```
+
+Adopt it only if its false acceptance is below D's and its false rejection is not above D's, then
+confirm on questions written afterwards.
+
+If a prompt cannot do this, the targeted alternative is to check numeric claims (thresholds, highest,
+lowest) in code against the catalog, which the exact-answer path already reads, and leave the judge
+for descriptive claims.
+
+## Diagnostics added
+
+`/metrics` now counts withheld answers by category (`output_blocked:*`, `stream_answers_flagged:*`)
+and unreadable judge replies (`judge_invalid_responses`). Live evaluation rows record `blocked_by`.
+No model text is added to metrics or traces.

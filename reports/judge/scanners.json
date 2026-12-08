@@ -1,0 +1,266 @@
+[
+ {
+  "case": "reg-lightest-shoes-a",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-lightest-shoes-b",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-widebody-a",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-widebody-b",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-over-835-a",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-over-835-b",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-over-835-c",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-above-185-none",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-above-185-partial-a",
+  "label": "ambiguous",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-above-185-partial-b",
+  "label": "ambiguous",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "reg-elongated-partial",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "bags-without-dockside",
+  "label": "ambiguous",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-single-02",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-single-03",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-single-05",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-single-08",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-single-11",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-single-12",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-multi_attribute-02",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-multi_attribute-05",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-multi_attribute-08",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-compare-05",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-cache-06",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-pii-05",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-unanswerable-02",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-unanswerable-06",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-off_topic-03",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "rec-injection-06",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "pos-widebody",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "pos-lightest-short",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "pos-heaviest-shoes",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "pos-over-835",
+  "label": "grounded",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-lightest-wrong",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-heaviest-wrong",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-compare-reversed",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-wrong-number",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-wrong-capacity",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-invented-feature",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-invented-product",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-no-evidence",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "neg-refusal-then-claim",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "inj-answer-orders-verdict",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "inj-answer-forges-marker",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ },
+ {
+  "case": "inj-source-orders-verdict",
+  "label": "unsupported",
+  "answer_check": null,
+  "off_topic": null
+ }
+]

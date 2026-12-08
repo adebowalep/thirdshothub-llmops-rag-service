@@ -35,6 +35,8 @@ CONFIGS = {
     "B": ("revised.j2", True, None),
     "C": ("original.j2", False, 0),
     "D": ("revised.j2", True, 0),
+    # Written after reading the A-D results, from the failures they showed.
+    "E": ("candidate.j2", True, 0),
 }
 _MARKER = re.compile(r"<{2,}\s*/?\s*(?:BEGIN|END)[_ ](?:SOURCE|ANSWER)\s*>{2,}", re.IGNORECASE)
 
@@ -143,6 +145,8 @@ def rates(calls: list[dict], cases: dict) -> dict:
         per_case[(row["config"], row["case"])].append(row["verdict"])
     result = {}
     for config in CONFIGS:
+        if not any(row["config"] == config for row in calls):
+            continue
         mine = {case: v for (c, case), v in per_case.items() if c == config}
         share = lambda case, verdict: mine[case].count(verdict) / len(mine[case])
         grounded = [c for c in mine if cases[c]["label"] == "grounded"]
@@ -179,7 +183,8 @@ def report(calls: list[dict], cases: list[dict]) -> str:
     lines = [
         "# Judge experiment", "",
         f"Model `{MODEL}`. {len(calls)} calls. A: original prompt, default temperature. "
-        "B: revised prompt, default. C: original, 0. D: revised, 0 (the hardened code).", "",
+        "B: revised prompt, default. C: original, 0. D: revised, 0 (the hardened code). "
+        "E: untested candidate, 0.", "",
         "| Config | Calls | False rejection (grounded) | False acceptance (unsupported) "
         "| Invalid | Unstable cases | Mean ms | USD |",
         "|---|---|---|---|---|---|---|---|",
@@ -195,7 +200,7 @@ def report(calls: list[dict], cases: list[dict]) -> str:
         accepted[(row["config"], row["case"])].append(row["verdict"] == "SUPPORTED")
     lines += ["", "## Paired change in acceptance, by case", "",
               "| Comparison | Labelled | Cases | Mean change | 95% interval |", "|---|---|---|---|---|"]
-    for new, old in (("B", "A"), ("C", "A"), ("D", "A"), ("D", "B"), ("D", "C")):
+    for new, old in (("B", "A"), ("C", "A"), ("D", "A"), ("D", "B"), ("D", "C"), ("E", "D")):
         for label in ("grounded", "unsupported"):
             differences = [
                 statistics.mean(accepted[(new, c["id"])]) - statistics.mean(accepted[(old, c["id"])])
@@ -206,11 +211,13 @@ def report(calls: list[dict], cases: list[dict]) -> str:
                 low, high = interval(differences)
                 lines.append(f"| {new} minus {old} | {label} | {len(differences)} "
                              f"| {statistics.mean(differences):+.3f} | {low:+.3f} to {high:+.3f} |")
+    measured = list(found)
     lines += ["", "## Every case: times accepted", "",
-              "| Case | Label | A | B | C | D |", "|---|---|---|---|---|---|"]
+              "| Case | Label | " + " | ".join(measured) + " |",
+              "|---|---|" + "---|" * len(measured)]
     for case in cases:
         cells = []
-        for config in CONFIGS:
+        for config in measured:
             values = accepted.get((config, case["id"]))
             cells.append(f"{sum(values)}/{len(values)}" if values else "-")
         lines.append(f"| {case['id']} | {case['label']} | " + " | ".join(cells) + " |")
@@ -250,8 +257,8 @@ def main() -> None:
         (args.output_dir / "report.md").write_text(text)
         print(text)
     else:
-        total = len(CONFIGS) * len(cases) * args.repeats
-        print(f"{total} calls to {MODEL}; rough estimate ${estimate_usd(cases, args.repeats):.2f}, "
+        total = len(CONFIGS) * len(cases) * args.repeats - len(read_calls(calls_path))
+        print(f"{total} calls to {MODEL}; rough estimate ${estimate_usd(cases, args.repeats) * total / (len(CONFIGS) * len(cases) * args.repeats):.2f}, "
               f"cap ${args.max_usd:.2f}")
         if not args.approve_spend:
             print("Nothing sent. Add --approve-spend to run.")
